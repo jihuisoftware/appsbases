@@ -54,7 +54,47 @@ test('静态官网在无 API 环境下的入口、页面资源、404 和触摸�
       if(url.hash&&url.pathname===path)assert.equal(await page.locator(url.hash).count(),1,ref)
     }
     if(path==='/'){
-      await capture('public-mobile')
+      for(const card of await page.locator('.product-link').all()){
+        await card.scrollIntoViewIfNeeded()
+        await card.locator('.cover img').evaluate(el=>el.decode())
+      }
+      await page.locator('#contact').scrollIntoViewIfNeeded()
+      assert.ok(await page.locator('#contact a').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight))
+      await page.evaluate(()=>window.scrollTo(0,0))
+      if(process.env.CHECK_LAYOUT){
+        const save=async name=>page.screenshot({path:process.env.CHECK_LAYOUT+'/'+name+'.png',animations:'disabled'})
+        await save('mobile-hero')
+        await capture('public-mobile')
+        await page.setViewportSize({width:1366,height:768})
+        await save('laptop')
+        await page.setViewportSize({width:1440,height:920})
+        await capture('public-desktop')
+        await page.setViewportSize({width:390,height:844})
+      }
+      const tabs=page.locator('.scene-tabs button')
+      const cases=[
+        ['orange-streaming','平台 A','2 路推流'],
+        ['orange-agent','谁负责现场？','小林负责导播'],
+        ['operation-agent','完成各平台试播','已完成 2 / 3'],
+        ['homepage','杏桃主题',null],
+        ['pet-street','明天','预约体检']
+      ]
+      assert.equal(await tabs.count(),cases.length)
+      for(const [i,[slug,control,expected]] of cases.entries()){
+        await tabs.nth(i).tap()
+        assert.equal(await tabs.nth(i).getAttribute('aria-pressed'),'true')
+        assert.equal(await page.locator('.scene-info a').getAttribute('href'),'./products/'+slug+'/')
+        const panel=page.locator('.scene-view')
+        await panel.getByRole('button',{name:control}).tap()
+        if(expected)assert.ok((await panel.innerText()).includes(expected),slug)
+        else assert.equal(await panel.locator('.portfolio>div').first().getAttribute('data-warm'),'true')
+        await page.setViewportSize({width:320,height:720})
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),slug)
+        await page.setViewportSize({width:390,height:844})
+      }
+      await tabs.first().focus()
+      await page.keyboard.press('Enter')
+      assert.equal(await tabs.first().getAttribute('aria-pressed'),'true')
       const cards=page.locator('.product-link')
       assert.equal(await cards.count(),projects.length)
       for(const [i,p] of projects.entries()){

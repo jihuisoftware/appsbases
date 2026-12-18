@@ -5,7 +5,7 @@ import {act,createElement} from 'react'
 import {JSDOM} from 'jsdom'
 import {createServer} from 'vite'
 
-test('首页只展示五个项目，产品页先介绍用途，展开后可体验示例和读取公开作品',async t=>{
+test('首页通过本地示例展示五个项目，产品页先介绍用途，展开后可体验示例和读取公开作品',async t=>{
   const vite=await createServer({server:{middlewareMode:true,hmr:false,watch:null,ws:false},optimizeDeps:{noDiscovery:true}})
   t.after(()=>vite.close())
   const {projects}=await vite.ssrLoadModule('/shared/projects.ts')
@@ -68,7 +68,7 @@ test('首页只展示五个项目，产品页先介绍用途，展开后可体�
       assert.ok(container.querySelector('footer').textContent.includes('台州集汇软件'))
     }else{
       assert.deepEqual([...container.querySelectorAll('#projects .product-link')].map(a=>a.pathname),projects.map(p=>'/deploy/products/'+p.slug+'/'))
-      assert.equal(container.querySelectorAll('main button,main input,main select,main a[href*="/apps/"]').length,0)
+      assert.equal(container.querySelectorAll('main button:not(#scenes button),main input,main select,main a[href*="/apps/"]').length,0)
       assert.equal(container.querySelectorAll('.cover img').length,5)
     }
     const {hydrateRoot}=await import('react-dom/client')

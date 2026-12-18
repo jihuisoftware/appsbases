@@ -33,8 +33,15 @@ test('Chrome 产品介绍与按需试用、跨设备交接、账号管理与匿�
   await visitor.goto('/')
   await fits(visitor)
   assert.equal(await visitor.locator('main .product-link').count(),5)
-  assert.equal(await visitor.locator('main button,main select,.site-tools').count(),0)
-  if(process.env.CHECK_LAYOUT)await visitor.screenshot({path:join(process.env.CHECK_LAYOUT,'products-mobile.png'),fullPage:true,animations:'disabled'})
+  assert.equal(await visitor.locator('main button:not(#scenes button),main select,.site-tools').count(),0)
+  if(process.env.CHECK_LAYOUT){
+    for(const card of await visitor.locator('.product-link').all()){
+      await card.scrollIntoViewIfNeeded()
+      await card.locator('.cover img').evaluate(img=>img.decode())
+    }
+    await visitor.evaluate(()=>window.scrollTo(0,0))
+    await visitor.screenshot({path:join(process.env.CHECK_LAYOUT,'products-mobile.png'),fullPage:true,animations:'disabled'})
+  }
   await visitor.getByRole('link',{name:'OPERATION-AGENT 产品介绍'}).tap()
   await visitor.getByRole('heading',{level:1,name:'OPERATION-AGENT'}).waitFor()
   await visitor.locator('.sample summary').tap()

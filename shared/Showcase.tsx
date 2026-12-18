@@ -18,7 +18,7 @@ export function Arrow({diagonal=false}:{diagonal?:boolean}){
 
 export function Cover({project,root}:{project:Project,root:string}){
   return <div className={'cover cover-'+project.slug}>
-    <img src={root+'products-art/'+project.slug+'.svg'} alt="" width="480" height="270"/>
+    <img src={root+'showcase/'+project.slug+(project.slug==='orange-streaming'?'-2.svg':'-1.webp')} alt="" width="1060" height="680" loading="lazy"/>
   </div>
 }
 
@@ -27,7 +27,8 @@ export function PublicHeader({root}:{root:string}){
     <a href={root} className="wordmark" aria-label="APPSBASES.com 首页">
       <img width="36" height="36" alt="" src={root+'brand/mark.svg'}/>{brand.name}<span>.com</span>
     </a>
-    <nav aria-label="主导航"><a href={root+'#projects'}>产品介绍</a><a href={root+'#about'}>关于我们</a><a href="#contact">联系我们</a></nav>
+    <nav aria-label="主导航"><a href={root+'#scenes'}>使用场景</a><a href={root+'#projects'}>产品<span>介绍</span></a><a href={root+'#about'}>关于我们</a></nav>
+    <a className="contact-link" href="#contact">联系我们 <Arrow diagonal/></a>
   </header>
 }
 

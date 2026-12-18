@@ -16,15 +16,16 @@ try{
   for(const product of [null,...projects]){
     const key=product?.slug??'home', copy=product&&introductions[key]
     const image=await svg(product?'products-art/'+key:'brand/studio')
-    const title=product?product.name:brand.headline.replace('，','，<br>')
+    const title=product?product.name:brand.headline.replace('，','，<br><span>')+'</span>'
     await page.setContent(`<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><style>
-      body{margin:0;color:#192822;background:#fcfbf8;font:24px "Helvetica Neue",Arial,"PingFang SC",sans-serif}
+      body{margin:0;color:#faf9ff;min-height:100vh;background:radial-gradient(ellipse at 73% 60%,#66357780,transparent 62%),radial-gradient(ellipse at 16% 85%,#ff57341c,transparent 55%),radial-gradient(#ffffff1f 1px,transparent 1px) 50% 50%/26px 26px,#100e1d;font:24px "Helvetica Neue",Arial,"PingFang SC",sans-serif}
       header,footer{position:absolute;left:70px;display:flex;align-items:center}
       header{top:56px;letter-spacing:-2px;font-size:36px;font-weight:800}header img{margin-right:14px}
-      header span{font-weight:400}footer{bottom:52px;font-size:22px;color:#536256}
+      header span{font-weight:400}footer{bottom:52px;font-size:22px;color:#beb9d1}
       section{position:absolute;left:70px;top:50%;transform:translateY(-50%);max-width:635px}
       h1{margin:16px 0;letter-spacing:-.052em;font-size:${product?'59px':'76px'};line-height:1.18}
-      h2{margin:0;font-size:32px;font-weight:600}small{color:#b33c12;font-weight:600;font-size:24px}
+      h1 span{background:linear-gradient(108deg,#ffbb73,#ff8565,#ff84bc,#b29aff);background-clip:text;color:transparent}
+      h2{margin:0;color:#ffb293;font-size:32px;font-weight:600}small{color:#ffad8e;font-weight:600;font-size:24px}
       main{position:absolute;right:48px;top:58px;width:${product?'470px':'555px'};height:514px;display:grid;place-items:center;
         background:${product?palette[product.shape]:'transparent'};border-radius:45px;overflow:hidden}
       main img{width:${product?'590px':'550px'};position:absolute}
