@@ -20,16 +20,22 @@ test('生成产品官网的真实界面截图', {timeout:120000},async t=>{
   await mkdir(output,{recursive:true})
   const cdp=await tab.context().newCDPSession(tab)
   async function capture(name,selector,bottomSelector=null){
+    if(process.env.MOBILE_ONLY && !name.endsWith('-mobile'))return
     const target=tab.locator(selector).first()
     await target.waitFor()
     await tab.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(im=>im.decode().catch(()=>{})))})
     await tab.evaluate(()=>window.scrollTo(0,0))
     const rect=await target.boundingBox()
     const bottom=bottomSelector?await tab.locator(bottomSelector).first().boundingBox():rect
-    const clip={x:Math.floor(rect.x),y:Math.floor(rect.y),width:Math.ceil(rect.width),height:Math.ceil(bottom.y+bottom.height-rect.y),scale:1.4}
+    const clip={x:Math.floor(rect.x),y:Math.floor(rect.y),width:Math.ceil(rect.width),height:Math.ceil(bottom.y+bottom.height-rect.y),scale:name.endsWith('-mobile')?1:1.4}
     const {data}=await cdp.send('Page.captureScreenshot',{format:'webp',quality:92,clip,captureBeyondViewport:true,fromSurface:true})
     await writeFile(output+'/'+name+'.webp',Buffer.from(data,'base64'))
     console.log(name,clip.width,clip.height)
+  }
+  async function mobile(slug,selector,bottom=null){
+    await cdp.send('Emulation.setDeviceMetricsOverride',{width:390,height:1800,deviceScaleFactor:2,mobile:true})
+    try{await capture(slug+'-mobile',selector,bottom)}
+    finally{await cdp.send('Emulation.setDeviceMetricsOverride',{width:1160,height:1100,deviceScaleFactor:1,mobile:false})}
   }
   await call('operations/register',{name:'林夏',login:'summer',password:uuid(),invite})
   const {id:actorId}=await call('operations/identity')
@@ -44,6 +50,7 @@ test('生成产品官网的真实界面截图', {timeout:120000},async t=>{
   await tab.goto('/apps/orange-agent/')
   await tab.getByText('春日市集 · 本周清单').waitFor()
   await capture('orange-agent-1','.agent-layout')
+  await mobile('orange-agent','.conversation')
   for(const name of ['春日市集 · 活动方案','现场执行手册','品牌视觉规范']){
     await call('agent/hosted/resources',{id:uuid(),kind:'document',name,version:0,content:'项目资料示例',ownerId:actorId})
   }
@@ -62,10 +69,11 @@ test('生成产品官网的真实界面截图', {timeout:120000},async t=>{
   await tab.goto('/apps/operation-agent/?view=team')
   await tab.getByText('确认摊位名单',{exact:true}).waitFor()
   await capture('operation-agent-1','.team-board .board')
+  await mobile('operation-agent','.team-board .lane')
   await tab.goto('/?view=gantt')
   await tab.locator('.range-bar').first().waitFor()
   await capture('operation-agent-2','.timeline-scroll')
-  const pet=uuid()
+  const pet='81fdca53-3409-43c5-b0c2-000000000001'
   await call('pets/',{ownerId:actorId,id:pet,name:'栗子',species:'猫'})
   const care='pets/care/'+pet
   await call(care,{actorId,action:'profile',breed:'橘猫',birthday:'2024-04-20',version:1})
@@ -77,6 +85,7 @@ test('生成产品官网的真实界面截图', {timeout:120000},async t=>{
   await tab.goto('/apps/pet-street/?view=care')
   await tab.getByText('4.21 kg',{exact:true}).waitFor()
   await capture('pet-street-1','.care-banner','.care-grid')
+  await mobile('pet-street','.pet-life .toolbar','.pet-life section.panel')
   for(const [i,activity] of ['喂食','玩耍','其他'].entries()){
     await call('pets/'+pet+'/entries',{ownerId:actorId,id:uuid(),activity,note:['吃完早餐，在窗边晒太阳。','追了一会儿小球。','今天梳毛很配合。'][i],time:'2026-05-1'+i+'T01:00:00.000Z',zone:'Asia/Shanghai'})
   }
@@ -90,6 +99,7 @@ test('生成产品官网的真实界面截图', {timeout:120000},async t=>{
   await tab.goto('/apps/homepage/?site=summer')
   await tab.getByText('从一次散步开始').waitFor()
   await capture('homepage-1','.personal-site')
+  await mobile('homepage','.personal-site')
   await tab.goto('/apps/homepage/?view=studio')
   await tab.getByText('可视化装修').click()
   await tab.getByLabel('字体').selectOption('serif')

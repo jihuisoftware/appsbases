@@ -63,7 +63,7 @@ test('首页只展示五个项目，产品页先介绍用途，展开后可体�
         assert.equal(container.querySelector('.experience').href,'https://example.test/deploy/apps/'+slug+'/')
         assert.equal(container.querySelector('.sample').open,false)
       }
-      assert.equal(container.querySelectorAll('.shot img').length,2)
+      assert.equal(container.querySelectorAll('.media-stage .shot img, .scenario img').length,2)
       assert.ok(container.querySelector('.shot img').src.includes('/deploy/showcase/'+slug+'-1.'))
       assert.ok(container.querySelector('footer').textContent.includes('台州集汇软件'))
     }else{

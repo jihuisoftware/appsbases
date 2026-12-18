@@ -8,7 +8,7 @@
     "preview": "vite preview",
     "api": "node --experimental-strip-types server/start.ts",
     "test:operations": "node --experimental-strip-types --test server/operations.test.ts",
-    "test:stage": "npm run build && python3 scripts/rehearse-stage.py",
+    "test:stage": "npm run build && npm run build:site && python3 scripts/rehearse-stage.py",
     "test:ui": "node scripts/hosted-chat.test.mjs && node scripts/directory.test.mjs && node --experimental-strip-types scripts/team-board.test.mjs && node --experimental-strip-types scripts/private-pets.test.mjs",
     "test": "node --experimental-strip-types --test server/*.test.ts && npm run test:ui",
     "test:browser": "node --experimental-strip-types --test scripts/browser.test.mjs",
@@ -18,7 +18,7 @@
     "preview:site": "vite preview --mode showcase",
     "capture:products": "npm run build && node --experimental-strip-types scripts/capture-showcase.mjs",
     "build:cards": "node --experimental-strip-types scripts/share-cards.mjs",
-    "test:site": "npm run build:site && node --experimental-strip-types --test scripts/verify-showcase.mjs"
+    "test:site": "npm run build:site && node --experimental-strip-types --test scripts/release.test.mjs scripts/verify-showcase.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",

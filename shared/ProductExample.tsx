@@ -26,8 +26,8 @@ export default function Example({slug}:{slug:Project['slug']}){
     case 'operation-agent':return <BoardDemo/>
     case 'orange-agent':return <QueryExample/>
     case 'homepage':return <PublishedExample/>
-    case 'pet-street':return <section className="product-example"><div className="demo-heading"><h2>栗子的日常</h2><span>示例档案 · 犬</span></div>
+    case 'pet-street':return <section className="product-example"><div className="demo-heading"><h2>栗子的日常</h2><span>示例档案 · 橘猫</span></div>
       <dl className="pet-sample"><dt>12 月 2 日 · 08:10</dt><dd>喂食 · 吃完了早餐。</dd>
-        <dt>12 月 2 日 · 18:30</dt><dd>散步 · 在公园走了半小时。</dd></dl></section>
+        <dt>12 月 2 日 · 18:30</dt><dd>玩耍 · 和家人玩了一会儿小球。</dd></dl></section>
   }
 }

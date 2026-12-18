@@ -15,15 +15,33 @@ npm run build:site
 npm run preview:site -- --host 127.0.0.1 --port 4173 --strictPort
 ```
 
-打开[静态官网预览](http://127.0.0.1:4173/)。将 `dist-showcase/` 的内容部署到域名根目录，保留目录结构。此版本不加载成员后台，不提交访问统计或反馈表单，不请求 API。产品按钮改为邮件咨询。默认规范域名为 `https://appsbases.com`。若正式域名不同，在构建前设置 `APPSBASES_PUBLIC_ORIGIN` 为实际的 HTTPS 站点根地址。部署时同步更新站点地图、robots.txt 和分享封面。
+打开[静态官网预览](http://127.0.0.1:4173/)。将 `dist-showcase/` 的内容部署到域名根目录，保留目录结构。此版本不加载成员后台，不提交访问统计或反馈表单，不请求 API。没有独立产品地址时，产品按钮打开页内示例或实拍，直播页提供邮件咨询。默认规范域名为 `https://appsbases.com`。若正式域名不同，在构建前设置 `APPSBASES_PUBLIC_ORIGIN` 为实际的 HTTPS 站点根地址。部署时同步更新站点地图、robots.txt 和分享封面。
+
+### 产品状态与独立部署
+
+首页状态、主要按钮、目标地址和使用说明由[入口规则](shared/releases.ts)统一生成。已部署的产品可以使用单独的 HTTPS 地址。构建时读取 `APPSBASES_PRODUCT_ENTRIES`，只设置已确认的项目。以下示例域名不在默认配置中。
+
+```bash
+APPSBASES_PRODUCT_ENTRIES='{"operation-agent":"https://ops.example.com/","orange-agent":"preview","orange-streaming":"contact"}' npm run test:site
+```
+
+| 配置值 | 访客看到的入口 |
+| --- | --- |
+| 未指定 | 集成站打开本机应用，静态站打开示例。两种版本的直播页均默认咨询接入。 |
+| 完整 HTTPS 地址 | 进入该产品。拒绝含账号、密码、查询参数或片段的地址。 |
+| `preview` | 预览示例对话、看板、宠物日记，或查看站点和直播示意图。 |
+| `contact` | 通过公开邮箱咨询，邮件主题带上产品名。 |
+| `soon` | 提示“敬请期待”，可发邮件询问发布计划。 |
+
+独立发布用 [Nginx 静态站配置](deploy/showcase-nginx.conf)。[GitHub 自动检查](.github/workflows/showcase.yml)在 main 推送、合并请求和手动触发时运行，验证通过后保存 `dist-showcase/` 静态产物，不会直接部署到生产环境。完整发布与回退说明见[官网发布手册](deploy/README.md)。
 
 ### 品牌、产品资料与联系信息
 
 - [品牌信息](shared/brand.ts)、[项目注册表](shared/projects.ts)和[产品介绍](shared/introductions.ts)分别维护联系方式、应用标识与展示文案。官网联系邮箱为 `jihuisoftware@icloud.com`。
 - 企业微信二维码尚未提供，页脚先显示预留位。将核实后的原图放到 `public/brand/wecom.png`，重新启动开发服务或重新构建，即可替换占位。请保留二维码四周的空白。
 - 品牌图标放在 `public/brand/`，项目插画放在 `public/products-art/`。通过 `npm run build:cards` 在本地重新生成六张 1200 × 630 分享封面，生成后需要重新构建网站。
-- `npm run capture:products` 使用隔离数据库、模拟数据和本机 Chrome 拍摄四款应用的 WebP 截图，保存到 `public/showcase/`。AI 回答为示例。直播场景使用两张独立的 SVG 示意图。素材变动后需重新构建并复核，不要使用真实成员信息制作公开截图。
-- `npm run test:site` 对独立静态版检查页面跳转、图片预览、规范链接、站点地图和无后端运行。完整站点测试使用 `npm run check`。
+- `npm run capture:products` 使用隔离数据库、模拟数据和本机 Chrome 拍摄四款应用的桌面和手机 WebP 截图，保存到 `public/showcase/`。AI 回答为示例。直播场景使用两张独立的 SVG 示意图。素材变动后需重新构建并复核，不要使用真实成员信息制作公开截图。
+- `npm run test:site` 对独立静态版检查页面跳转、入口策略、触摸切换、404、规范链接、分享图和无后端运行。完整站点测试使用 `npm run check`。
 
 ## 首次在本机运行
 

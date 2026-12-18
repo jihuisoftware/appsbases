@@ -1,0 +1,50 @@
+name: 官网构建与验收
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: showcase-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-fund --no-audit
+      - name: 检查构建环境
+        run: |
+          google-chrome --version
+          python3 --version
+      - name: 类型、服务端、界面、整站和独立应用
+        run: npm run check
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+      - name: 构建独立官网并检查链接、入口、触摸和 SEO
+        run: npm run test:site
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          APPSBASES_PUBLIC_ORIGIN: ${{ vars.APPSBASES_PUBLIC_ORIGIN }}
+          APPSBASES_PRODUCT_ENTRIES: ${{ vars.APPSBASES_PRODUCT_ENTRIES }}
+      - name: 保存已通过验收的静态官网
+        uses: actions/upload-artifact@v4
+        with:
+          name: appsbases-showcase-${{ github.sha }}
+          path: dist-showcase/
+          if-no-files-found: error
+          retention-days: 14

@@ -1,6 +1,7 @@
+import {parseEntries} from '../shared/releases.ts'
 import {createServer} from 'vite'
-import {relative,join} from 'node:path'
-import {existsSync,readdirSync,readFileSync} from 'node:fs'
+import {relative,join,resolve,sep} from 'node:path'
+import {existsSync,readdirSync,readFileSync,statSync} from 'node:fs'
 
 // The same origin drives canonical links, share cards and discovery files.
 export function publicPages(root,mode){
@@ -8,13 +9,29 @@ export function publicPages(root,mode){
   if(base.protocol!=='https:'||base.pathname!=='/'||base.username||base.password||base.search||base.hash)
     throw Error('APPSBASES_PUBLIC_ORIGIN 应为网站根目录的 HTTPS 地址')
   const origin=base.origin
-  const define={'import.meta.env.VITE_HAS_WECOM':JSON.stringify(String(existsSync(join(root,'public/brand/wecom.png'))))}
+  const entries=parseEntries(process.env.APPSBASES_PRODUCT_ENTRIES||'{}')
+  const define={'import.meta.env.VITE_ENTRY_CONFIG':JSON.stringify(JSON.stringify(entries)),'import.meta.env.VITE_HAS_WECOM':JSON.stringify(String(existsSync(join(root,'public/brand/wecom.png'))))}
+  const notFound=readFileSync(join(root,'404.html'),'utf8')
+  function show404(directory,server){
+    server.middlewares.use((req,res,next)=>{
+      if(!['GET','HEAD'].includes(req.method)||!req.headers.accept?.includes('text/html'))return next()
+      const pathname=new URL(req.url,'http://localhost').pathname
+      if(/^\/(?:api|works|@vite|@fs|@id)\//.test(pathname))return next()
+      let path
+      try{path=resolve(directory,'.'+decodeURIComponent(pathname))}catch{return next()}
+      if(path!==directory&&!path.startsWith(directory+sep))return next()
+      if(statSync(path,{throwIfNoEntry:false})?.isFile()||existsSync(join(path,'index.html')))return next()
+      res.writeHead(404,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'})
+      res.end(notFound)
+    })
+  }
   const urls=new Set()
   let dev,renderer
   return {
     name:'appsbases-public-pages',
     config(){return {define}},
-    configureServer(server){dev=server},
+    configureServer(server){dev=server;show404(root,server)},
+    configurePreviewServer(server){show404(resolve(root,server.config.build.outDir),server)},
     transformIndexHtml:{
       order:'post',
       async handler(html,context){
@@ -51,6 +68,7 @@ export function publicPages(root,mode){
     },
     generateBundle:{order:'post',handler(){
       if(urls.size!==6)throw Error('公开页面数量不完整')
+      this.emitFile({type:'asset',fileName:'404.html',source:notFound})
       this.emitFile({type:'asset',fileName:'robots.txt',source:'User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: '+origin+'/sitemap.xml\n'})
       this.emitFile({type:'asset',fileName:'sitemap.xml',source:'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+
         [...urls].sort().map(url=>'  <url><loc>'+url+'</loc></url>').join('\n')+'\n</urlset>\n'})

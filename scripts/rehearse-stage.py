@@ -87,6 +87,9 @@ def rehearse(temp, cleanup):
     while api_port == tls_port:
         api_port = free_port()
     origin = f"https://127.0.0.1:{tls_port}"
+    showcase_port=free_port()
+    while showcase_port in [api_port,tls_port]:
+        showcase_port=free_port()
     cert = temp / "tls.crt"
     key = temp / "tls.key"
     run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
@@ -105,7 +108,7 @@ http {{
     fastcgi_temp_path "{temp}/fastcgi";
     uwsgi_temp_path "{temp}/uwsgi";
     scgi_temp_path "{temp}/scgi";
-    types {{ text/html html; text/javascript js; text/css css; video/mp4 mp4; image/svg+xml svg; }}
+    types {{ text/html html; text/javascript js; text/css css; video/mp4 mp4; image/svg+xml svg; image/webp webp; image/png png; }}
     upstream appsbases_api {{ server 127.0.0.1:{api_port}; }}
     server {{
         listen 127.0.0.1:{tls_port} ssl;
@@ -113,6 +116,13 @@ http {{
         ssl_certificate_key "{key}";
         root "{ROOT}/dist";
         include "{ROOT}/deploy/nginx-locations.conf";
+    }}
+    server {{
+        listen 127.0.0.1:{showcase_port} ssl;
+        ssl_certificate "{cert}";
+        ssl_certificate_key "{key}";
+        root "{ROOT}/dist-showcase";
+        include "{ROOT}/deploy/showcase-nginx.conf";
     }}
 }}
 """)
@@ -142,6 +152,18 @@ http {{
 
     wait_ready(gateway, lambda: request("/"))
     slugs = ["homepage","operation-agent","orange-agent","orange-streaming","pet-street"]
+    static=f"https://127.0.0.1:{showcase_port}"
+    for page in ["/"]+[f"/products/{slug}/" for slug in slugs]:
+        with opener.open(static+page,timeout=4) as response:
+            html=response.read()
+            assert response.status==200 and b'view=desk' not in html
+            assert b'rel="canonical"' in html and b'property="og:image"' in html
+    for path in ["/unknown/path/","/api/health/live","/apps/homepage/"]:
+        try:
+            opener.open(static+path,timeout=4)
+            raise AssertionError(path)
+        except HTTPError as error:
+            assert error.code==404 and "页面未找到" in error.read().decode()
     pages = ["/"] + [f"/{area}/{slug}/" for area in ["products","apps"] for slug in slugs]
     for page in pages:
         html, headers = request(page)
@@ -181,7 +203,7 @@ http {{
     assert request("/assets/"+worker.name)[1].get_content_type()=="text/javascript"
     sample, headers = request("/media/wave.mp4",byte_range="bytes=0-15",expected=206)
     assert len(sample) == 16 and headers.get_content_type() == "video/mp4"
-    request("/not-a-registered-route", expected=404)
+    assert "页面未找到" in request("/not-a-registered-route", expected=404)[0].decode()
 
     error_log = temp / "api-errors.log"
     errors = cleanup.enter_context(error_log.open("a"))
@@ -531,7 +553,7 @@ if __name__ == "__main__":
     for command in ["node","initdb","pg_ctl","createdb","createuser","pg_dump","pg_restore","psql","openssl","nginx"]:
         if not shutil.which(command):
             raise SystemExit(f"PATH 缺少 {command}")
-    if not (ROOT/"dist/index.html").is_file():
-        raise SystemExit("请先运行 npm run build")
+    if not all((ROOT/folder/"index.html").is_file() for folder in ("dist","dist-showcase")):
+        raise SystemExit("请先运行 npm run build 和 npm run build:site")
     with tempfile.TemporaryDirectory(prefix="appsbases-stage-") as directory, ExitStack() as stack:
         rehearse(Path(directory), stack)

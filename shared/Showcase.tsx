@@ -1,9 +1,12 @@
+import {productEntry,type Overrides} from './releases'
 import {developerName,type Project} from './projects'
 import {brand} from './brand'
 import './showcase.css'
 import './feedback.css'
 
 export const siteOnly=import.meta.env.MODE==='showcase'
+const overrides:Overrides=JSON.parse(import.meta.env.VITE_ENTRY_CONFIG||'{}')
+export const entryFor=(project:Project)=>productEntry(project,siteOnly,overrides)
 // Drop the verified WeCom contact image here and rebuild to replace the placeholder.
 const qr=import.meta.env.VITE_HAS_WECOM==='true'
 
@@ -31,7 +34,7 @@ export function PublicHeader({root}:{root:string}){
 export function PublicFooter({root}:{root:string}){
   return <footer id="contact" className="public-footer">
     <div className="contact-row">
-      <div><h2>联系我们</h2><p>产品咨询、使用建议或合作洽谈，欢迎来信。</p>
+      <div><h2>联系我们</h2><p>咨询产品、安排直播接入或洽谈合作，欢迎来信。</p>
         <a href={'mailto:'+brand.email}>{brand.email} <Arrow diagonal/></a>
       </div>
       <div className="wecom">

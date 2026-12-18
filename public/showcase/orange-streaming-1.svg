@@ -20,12 +20,13 @@
  <rect x="83" y="236" width="240" height="141" rx="15" fill="#10213a"/>
  <rect x="165" y="289" width="56" height="38" rx="7" fill="#f7faff"/><path d="m227 300 20-10v36l-20-10Z" fill="#f7faff"/>
  <g fill="#ff754d"><circle cx="108" cy="257" r="5"/><text x="120" y="263" font-size="16" font-weight="700">LIVE</text></g>
- <text x="203" y="418" text-anchor="middle" font-size="25" fill="white">现场直播源</text>
+ <text x="203" y="418" text-anchor="middle" font-size="25" fill="white">摄像机 / OBS</text>
  <circle cx="490" cy="328" r="62" fill="#ff754d"/>
  <g fill="none" stroke="white" stroke-width="6" stroke-linecap="round">
    <circle cx="490" cy="328" r="7" fill="white"/>
    <path d="M475 313a21 21 0 0 0 0 30m30-30a21 21 0 0 1 0 30m-41-41a36 36 0 0 0 0 52m52-52a36 36 0 0 1 0 52"/>
  </g>
+ <text x="490" y="260" font-size="20" fill="#f5f8ff" text-anchor="middle">多平台推流</text>
  <use href="#target" x="647" y="113"/><use href="#target" x="647" y="271"/><use href="#target" x="647" y="429"/>
  <g font-size="25" font-weight="600" fill="#142e52"><text x="750" y="178">平台 A</text><text x="750" y="336">平台 B</text><text x="750" y="494">平台 C</text></g>
 </svg>
