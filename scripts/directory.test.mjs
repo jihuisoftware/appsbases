@@ -40,22 +40,36 @@ test('首页只展示五个项目，产品页先介绍用途，展开后可体�
     globalThis.IS_REACT_ACT_ENVIRONMENT=true
     const project=projects.find(p=>p.slug===slug)
     const container=document.querySelector('#root'),heading=container.querySelector('h1')
-    assert.equal(heading.textContent,project?.name??'我们的产品')
+    assert.equal(heading.textContent,project?.name??'为工作与生活，创造好用的软件。')
     assert.equal(document.querySelector('meta[property="og:title"]').content,document.title)
     assert.equal(document.querySelectorAll('meta[name=description]').length,1)
     assert.equal(container.querySelector('.site-tools,.workspace,.directory-demo,video'),null)
-    assert.equal(container.querySelectorAll('header nav a').length,2)
-    assert.equal(container.querySelector('footer a').href,'https://example.test/deploy/?view=desk')
+    assert.equal(container.querySelectorAll('header nav a').length,3)
+    assert.equal(container.querySelector('.showcase-foot a').href,'https://example.test/deploy/?view=desk')
+    assert.equal(container.querySelector('#contact a').href,'mailto:jihuisoftware@icloud.com')
+    assert.ok(container.querySelector('.wecom'))
+    const meta=JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent)
+    assert.equal(meta['@type'],project?'SoftwareApplication':'WebSite')
+    assert.equal(meta.url,document.querySelector('link[rel=canonical]').href)
+    assert.equal(meta.image,document.querySelector('meta[property="og:image"]').content)
+    assert.match(meta.image,new RegExp('/share/'+(slug||'home')+'[.]png$'))
     if(project){
       assert.equal(container.querySelectorAll('.highlights article').length,3)
-      assert.equal(container.querySelector('.experience').href,'https://example.test/deploy/apps/'+slug+'/')
-      assert.equal(container.querySelector('.sample').open,false)
-      assert.equal(container.querySelector('img').src,'https://example.test/deploy/products-art/'+slug+'.svg')
+      if(slug==='orange-streaming'){
+        assert.match(container.querySelector('.experience').href,/^mailto:jihuisoftware@icloud.com/)
+        assert.match(container.textContent,/多平台推流/)
+        assert.doesNotMatch(container.textContent,/片库|点播|播放器|播放视频/)
+      }else{
+        assert.equal(container.querySelector('.experience').href,'https://example.test/deploy/apps/'+slug+'/')
+        assert.equal(container.querySelector('.sample').open,false)
+      }
+      assert.equal(container.querySelectorAll('.shot img').length,2)
+      assert.ok(container.querySelector('.shot img').src.includes('/deploy/showcase/'+slug+'-1.'))
       assert.ok(container.querySelector('footer').textContent.includes('台州集汇软件'))
     }else{
       assert.deepEqual([...container.querySelectorAll('#projects .product-link')].map(a=>a.pathname),projects.map(p=>'/deploy/products/'+p.slug+'/'))
       assert.equal(container.querySelectorAll('main button,main input,main select,main a[href*="/apps/"]').length,0)
-      assert.equal(container.querySelectorAll('main img').length,5)
+      assert.equal(container.querySelectorAll('.cover img').length,5)
     }
     const {hydrateRoot}=await import('react-dom/client')
     const errors=[]
@@ -71,9 +85,14 @@ test('首页只展示五个项目，产品页先介绍用途，展开后可体�
         assert.equal(reads,0)
         continue
       }
+      if(slug==='orange-streaming'){
+        assert.equal(container.querySelector('.sample,video'),null)
+        continue
+      }
       const preview=container.querySelector('.sample')
       assert.equal(preview.querySelector('button,video,.product-example'),null)
       await act(async()=>{preview.open=true;preview.dispatchEvent(new window.Event('toggle'))})
+      await act(async()=>{await vite.ssrLoadModule('/shared/ProductExample.tsx')})
       if(slug==='operation-agent'){
         await act(()=>button('完成核对任务').click())
         assert.match(document.querySelector('[role=status]').textContent,/已完成 1 · 逾期 0/)
@@ -87,10 +106,8 @@ test('首页只展示五个项目，产品页先介绍用途，展开后可体�
         await act(()=>button('重置').click())
         assert.equal(report.hidden,true);assert.match(report.textContent,/逾期跟进\n• 核对发布说明/)
       }else if(slug==='orange-agent'){
-        await act(()=>button('有哪些流媒体项目？').click())
+        await act(()=>button('有哪些直播项目？').click())
         assert.match(document.querySelector('[role=status]').textContent,/ORANGE-STREAMING/)
-      }else if(slug==='orange-streaming'){
-        assert.equal(document.querySelector('video').src,'https://example.test/deploy/media/wave.mp4')
       }else if(slug==='homepage'){
         assert.equal(document.querySelector('.product-example a').textContent,publicWork.title)
         published=[]

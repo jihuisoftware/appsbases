@@ -13,7 +13,12 @@
     "test": "node --experimental-strip-types --test server/*.test.ts && npm run test:ui",
     "test:browser": "node --experimental-strip-types --test scripts/browser.test.mjs",
     "bench:board": "node --experimental-strip-types scripts/benchmark-board.mjs",
-    "check": "npm test && npm run build && npm run build --workspaces && npm run test:browser"
+    "check": "npm test && npm run build && npm run build --workspaces && npm run test:browser",
+    "build:site": "tsc --noEmit && vite build --mode showcase",
+    "preview:site": "vite preview --mode showcase",
+    "capture:products": "npm run build && node --experimental-strip-types scripts/capture-showcase.mjs",
+    "build:cards": "node --experimental-strip-types scripts/share-cards.mjs",
+    "test:site": "npm run build:site && node --experimental-strip-types --test scripts/verify-showcase.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",

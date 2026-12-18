@@ -157,7 +157,7 @@ http {{
             assert "台州集汇软件" in html.decode()
             links = [urljoin(page, link.decode()) for link in re.findall(rb'<a [^>]*href="([^"]+)"', html)]
             covers = re.findall(rb'<img [^>]*src="([^"]+\.svg)"',html)
-            assert len(covers) == (5 if page == "/" else 1)
+            assert len(covers) >= (6 if page == "/" else 2)
             for cover in covers:
                 assert request(urljoin(page,cover.decode()))[0].startswith(b"<svg")
             if page == "/":
@@ -165,10 +165,18 @@ http {{
                 assert not any(link.startswith("/apps/") for link in links)
             else:
                 app = page.replace("/products/","/apps/")
-                assert app in links and "/#projects" in links
+                assert "/#projects" in links
+                if page=="/products/orange-streaming/":
+                    assert app not in links and "多平台推流" in html.decode()
+                else:
+                    assert app in links
                 for link in links:
                     if link.startswith(app):
                         assert request(link)[0] == request(app)[0]
+    assert len(re.findall(b'<loc>',request('/sitemap.xml')[0]))==6
+    assert b'Sitemap:' in request('/robots.txt')[0]
+    for slug in ['home',*slugs]:
+        assert request('/share/'+slug+'.png')[0].startswith(b'\x89PNG')
     worker = next((ROOT/"dist/assets").glob("pdf.worker*.mjs"))
     assert request("/assets/"+worker.name)[1].get_content_type()=="text/javascript"
     sample, headers = request("/media/wave.mp4",byte_range="bytes=0-15",expected=206)

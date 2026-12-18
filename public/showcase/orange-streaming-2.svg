@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 620" font-family="Helvetica Neue,Arial,PingFang SC,sans-serif">
+ <rect width="960" height="620" fill="#f8fbff"/>
+ <text x="62" y="93" font-size="40" font-weight="700" fill="#183353">新品发布会</text>
+ <text x="62" y="139" font-size="23" fill="#54687e">直播团队 · 场景示意</text>
+ <rect x="727" y="66" width="172" height="60" rx="30" fill="#ffded4"/>
+ <circle cx="766" cy="96" r="8" fill="#d54325"/><text x="791" y="104" font-size="25" fill="#b22919" font-weight="700">LIVE</text>
+ <g fill="#54687e" font-size="22"><text x="65" y="216">推流目标</text><text x="373" y="216">当前状态</text><text x="709" y="216">现场分工</text></g>
+ <path d="M62 240h836M62 340h836M62 440h836M62 540h836" stroke="#d6e3f1" stroke-width="2"/>
+ <g fill="#183353" font-size="27" font-weight="600"><text x="65" y="300">平台 A</text><text x="65" y="400">平台 B</text><text x="65" y="500">平台 C</text></g>
+ <g fill="#284566" font-size="24"><text x="709" y="300">监看画面</text><text x="709" y="400">核对音频</text><text x="709" y="500">检查线路</text></g>
+ <g fill="#278762"><circle cx="383" cy="292" r="8"/><circle cx="383" cy="392" r="8"/></g><circle cx="383" cy="492" r="8" fill="#cb621f"/>
+ <g font-size="24" fill="#1a7758"><text x="408" y="300">推流中</text><text x="408" y="400">推流中</text><text x="408" y="500" fill="#b3551f">待确认</text></g>
+</svg>

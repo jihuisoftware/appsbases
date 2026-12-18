@@ -1,0 +1,9 @@
+.feedback-form { border-top:1px solid var(--line); padding:20px 0 26px; overflow-wrap:anywhere }
+.feedback-form summary { cursor:pointer; font-weight:650; width:fit-content; padding:6px 0 }
+.feedback-form form,.feedback-form>div { display:grid; max-width:42rem; gap:14px; margin-top:16px }
+.feedback-form label { display:grid; gap:6px }
+.feedback-form select,.feedback-form textarea,.feedback-form button { font:inherit; padding:10px 12px; border:1px solid #91968b; border-radius:4px; min-width:0 }
+.feedback-form textarea { resize:vertical }
+.feedback-form p { color:#4d534a; line-height:1.55 }
+.feedback-form button { background:#20251f; color:white; justify-self:start; cursor:pointer }
+.feedback-form button:disabled { background:#62665f; cursor:default }

@@ -1,3 +1,4 @@
+import {brand} from '../../shared/brand'
 import {MediaLibrary} from './MediaLibrary'
 import {useVideoSource} from './useVideoSource'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -70,4 +71,13 @@ function Streaming() {
     <a className="button" aria-current={library?'page':undefined} href="?view=library">团队媒体库</a>
   </nav>{library?<MediaLibrary/>:<Player/>}</Workspace>
 }
-createRoot(document.getElementById('root')!).render(<Streaming/>)
+// Keep explicit legacy media URLs available to existing teams.
+const view=new URLSearchParams(location.search).get('view')
+if(view==='local'||view==='library')createRoot(document.getElementById('root')!).render(<Streaming/>)
+else if(inDirectory)location.replace('../../products/orange-streaming/')
+else createRoot(document.getElementById('root')!).render(<Workspace slug="orange-streaming">
+  <section className="panel"><h2>多平台推流与直播管理</h2>
+    <p>面向主播与直播运营团队，围绕同一场直播安排各平台的推流与现场协作。</p>
+    <a className="text-link" href={'mailto:'+brand.email}>咨询直播接入</a>
+  </section>
+</Workspace>)

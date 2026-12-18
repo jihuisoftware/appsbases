@@ -9,7 +9,7 @@ import './desk.css'
 
 const base='/api/operations/desk'
 const team='./apps/operation-agent/?view=team'
-const accountViews:Record<string,string>={'orange-agent':'hosted','orange-streaming':'library','operation-agent':'team','pet-street':'private'}
+const accountViews:Record<string,string>={'orange-agent':'hosted','operation-agent':'team','pet-street':'private'}
 export function PersonalDesk(){
   const [data,set]=useState<Desk|null>(null)
   const [ready,loaded]=useState(false)
@@ -56,7 +56,7 @@ export function PersonalDesk(){
   const user=data?.user
   const favorites=new Set(data?.apps.filter(a=>a.favorite).map(a=>a.slug))
   const recent=data?.apps.filter(a=>a.opened_at).map(a=>a.slug)??[]
-  const appLink=(slug:string)=>'./apps/'+slug+'/'+(accountViews[slug]?'?view='+accountViews[slug]:'')
+  const appLink=(slug:string)=>slug==='orange-streaming'?'./products/orange-streaming/':'./apps/'+slug+'/'+(accountViews[slug]?'?view='+accountViews[slug]:'')
   const taskLink=(id:string)=>team+'&task='+id+'#task-'+id
   return <div className="page workspace personal">
     <Masthead home="./"><a href="./#projects">项目目录</a></Masthead>

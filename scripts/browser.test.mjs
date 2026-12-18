@@ -1,87 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
-import {spawn} from 'node:child_process'
-import {once} from 'node:events'
-import {createServer} from 'node:net'
-import {mkdtemp,readFile,rm} from 'node:fs/promises'
-import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {createServer as viteDev,preview} from 'vite'
-import {chromium} from 'playwright-core'
+import {fixture} from './browser-fixture.mjs'
 
-async function fixture(t){
-  const state=await mkdtemp(join(tmpdir(),'appsbases-browser-'))
-  let web,api,browser,rollback
-  t.after(async()=>{
-    try{await browser?.close()}finally{
-      try{await rollback?.close();await web?.close()}finally{
-        if(api && api.exitCode===null && api.signalCode===null){
-          const done=once(api,'close')
-          api.kill()
-          const timer=setTimeout(()=>api.kill('SIGKILL'),5000)
-          try{await done}finally{clearTimeout(timer)}
-        }
-        await rm(state,{recursive:true,force:true})
-      }
-    }
-  })
-  const host='127.0.0.1'
-  const socket=createServer().listen(0,host)
-  await once(socket,'listening')
-  const port=socket.address().port
-  const target='http://'+host+':'+port
-  try{
-    web=await preview({configFile:false,envDir:false,build:{outDir:'dist'},
-      preview:{host,port:0,proxy:{'/api':target,'/works/':target}}})
-  }finally{socket.close()}
-  const origin='http://'+host+':'+web.httpServer.address().port
-  const env=Object.fromEntries(Object.entries(process.env).filter(([key])=>!key.startsWith('APPSBASES_')))
-  api=spawn(process.execPath,['--experimental-strip-types','--import','./scripts/test-model.mjs','server/start.ts','--bootstrap'],{
-    env:{...env,APPSBASES_OLLAMA_MODELS:'demo,second',NODE_ENV:'test',DATABASE_URL:'',APPSBASES_STATE:state,APPSBASES_API_PORT:String(port),APPSBASES_ORIGINS:origin},
-    stdio:['ignore','pipe','inherit']
-  })
-  await new Promise((resolve,reject)=>{
-    const timer=setTimeout(()=>reject(Error('API 启动超时')),20000)
-    api.once('error',reject)
-    api.once('exit',code=>{clearTimeout(timer);reject(Error('API 退出 '+code))})
-    api.stdout.on('data',chunk=>{
-      if(chunk.toString().includes('APPSBASES API '+target)){clearTimeout(timer);resolve()}
-    })
-  })
-  // Exercise the normal Vite dev configuration, including server/proxy.mjs.
-  process.env.APPSBASES_API_PORT=String(port)
-  const dev=await viteDev({server:{host,port:0,hmr:false,watch:null},optimizeDeps:{noDiscovery:true}})
-  try{
-    await dev.listen()
-    const url='http://'+host+':'+dev.httpServer.address().port
-    assert.match(await (await fetch(url+'/')).text(),/我们的产品/)
-    assert.deepEqual(await (await fetch(url+'/api/health/ready')).json(),{ok:true})
-    assert.deepEqual(await (await fetch(url+'/api/publications/')).json(),[])
-  }finally{await dev.close()}
-  browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'})
-  const errors=[]
-  async function page(mobile=false){
-    const page=await browser.newPage({baseURL:origin,...(mobile?{viewport:{width:375,height:812},isMobile:true,hasTouch:true}:{})})
-    page.setDefaultTimeout(7000)
-    page.on('pageerror',error=>errors.push(error.message))
-    return page
-  }
-  async function switchClient(client){
-    rollback=await preview({configFile:false,envDir:false,build:{outDir:process.env.ROLLBACK_DIST},
-      preview:{host,port:0}})
-    const previous='http://'+host+':'+rollback.httpServer.address().port
-    await client.route(origin+'/**',async route=>{
-      const {pathname}=new URL(route.request().url())
-      if(pathname.startsWith('/api/'))return route.continue()
-      const response=await client.request.get(previous+pathname)
-      assert.equal(response.status(),200)
-      await route.fulfill({response})
-    })
-    await client.reload()
-  }
-  return {origin,page,errors,switchClient,invite:(await readFile(join(state,'initial-invite.txt'),'utf8')).trim()}
-}
 const button=(page,name)=>page.getByRole('button',{name,exact:true})
 const team='/apps/operation-agent/?view=team'
 const ops='/api/operations/'
@@ -112,7 +34,7 @@ test('Chrome 产品介绍与按需试用、跨设备交接、账号管理与匿�
   await fits(visitor)
   assert.equal(await visitor.locator('main .product-link').count(),5)
   assert.equal(await visitor.locator('main button,main select,.site-tools').count(),0)
-  if(process.env.CHECK_LAYOUT)await visitor.screenshot({path:join(process.env.CHECK_LAYOUT,'products-mobile.png'),fullPage:true})
+  if(process.env.CHECK_LAYOUT)await visitor.screenshot({path:join(process.env.CHECK_LAYOUT,'products-mobile.png'),fullPage:true,animations:'disabled'})
   await visitor.getByRole('link',{name:'OPERATION-AGENT 产品介绍'}).tap()
   await visitor.getByRole('heading',{level:1,name:'OPERATION-AGENT'}).waitFor()
   await visitor.locator('.sample summary').tap()
@@ -212,9 +134,13 @@ test('工作台、项目评论通知、资料和附件、AI 拆解与任务回�
   const a=await page(),b=await page(true)
   if(process.env.CHECK_LAYOUT){
     await a.goto('/')
-    await a.screenshot({path:join(process.env.CHECK_LAYOUT,'portal.png'),fullPage:true})
+    await a.screenshot({path:join(process.env.CHECK_LAYOUT,'portal.png'),fullPage:true,animations:'disabled'})
     await a.getByRole('link',{name:'ORANGE-STREAMING 产品介绍'}).click()
-    await a.screenshot({path:join(process.env.CHECK_LAYOUT,'product-detail.png'),fullPage:true})
+    await a.screenshot({path:join(process.env.CHECK_LAYOUT,'product-detail.png'),fullPage:true,animations:'disabled'})
+    for(const slug of ['orange-agent','operation-agent','homepage','pet-street']){
+      await a.goto('/products/'+slug+'/')
+      await a.screenshot({path:join(process.env.CHECK_LAYOUT,slug+'-detail.png'),fullPage:true,animations:'disabled'})
+    }
   }
   await register(a,'负责人',invite)
   const issued=await a.request.post(origin+ops+'invitations',{headers:{Origin:origin},data:{canEdit:true}})
@@ -576,11 +502,20 @@ test('五个产品均可直接阅读，首页和详情在脚本关闭后仍能�
   for(const url of links){
     await offline.goto(url)
     assert.equal(await offline.locator('.highlights article').count(),3)
-    assert.equal(await offline.locator('a[href*="/apps/"]').count(),1)
-    assert.ok(await offline.locator('.cover img').evaluate(img=>img.complete&&img.naturalWidth>0))
+    const live=url.endsWith('/orange-streaming/')
+    assert.equal(await offline.locator('a[href*="/apps/"]').count(),live?0:1)
+    assert.ok(await offline.locator('.media-stage .shot img').evaluate(img=>img.complete&&img.naturalWidth>0))
     await fits(offline)
     await visitor.goto(url)
     await fits(visitor)
+    const first=visitor.locator('.media-stage .shot img')
+    const initial=await first.getAttribute('src')
+    await visitor.locator('.media-stage .shot').click()
+    await visitor.locator('.image-viewer').waitFor()
+    await visitor.keyboard.press('ArrowRight')
+    assert.notEqual(await first.getAttribute('src'),initial)
+    await visitor.keyboard.press('Escape')
+    await visitor.locator('.image-viewer').waitFor({state:'detached'})
     await visitor.locator('.browse-products a').last().click()
     assert.equal(visitor.url(),links[(links.indexOf(url)+1)%links.length])
   }

@@ -5,7 +5,7 @@ import './directory-demo.css'
 const date='2026-12-02'
 const sample:BoardTask[]=[
   {id:'release',title:'核对发布说明',owner:'小林',due:'2026-12-01',stage:'进行中'},
-  {id:'video',title:'复核播放样片',owner:'小周',due:date,stage:'进行中'},
+  {id:'video',title:'复核直播安排',owner:'小周',due:date,stage:'进行中'},
   {id:'feedback',title:'整理反馈',owner:'',due:'',stage:'待处理'}
 ]
 

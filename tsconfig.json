@@ -24,6 +24,7 @@
   "exclude": [
     "node_modules",
     "dist",
-    "server"
+    "server",
+    "dist-showcase"
   ]
 }

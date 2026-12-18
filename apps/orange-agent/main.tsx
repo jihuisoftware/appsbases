@@ -160,7 +160,7 @@ function Agent() {
       }}>
         {topic.messages.length===0 && <div className="welcome"><h3>{model?'开始与模型对话':'想了解哪个项目？'}</h3>
           <p>{model?'本主题的提问和已完成回复会发送至本机模型。':'选择一个问题，或输入项目名与关键词。'}</p>
-          <div className="controls">{(model?['帮我梳理今天的工作计划','把下面的文字整理成摘要']:['有哪些流媒体项目？','这些项目由谁开发？']).map(q=>
+          <div className="controls">{(model?['帮我梳理今天的工作计划','把下面的文字整理成摘要']:['有哪些直播项目？','这些项目由谁开发？']).map(q=>
             <button key={q} onClick={()=>{saveDraft(()=>q);composer.current?.focus()}}>{q}</button>)}</div></div>}
         {topic.messages.map((m,i)=><MessageView key={m.id??i} message={m} active={m.id===run}/>)}
       </div>

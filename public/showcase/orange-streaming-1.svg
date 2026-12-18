@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 620" font-family="Helvetica Neue,Arial,PingFang SC,sans-serif">
+ <rect width="960" height="620" rx="20" fill="#152b48"/>
+ <defs>
+  <pattern id="d" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1.5" fill="#abcdfd" opacity=".18"/></pattern>
+  <g id="target">
+    <rect width="262" height="114" rx="19" fill="#f6f9ff"/>
+    <circle cx="228" cy="57" r="6" fill="#35a783"/>
+    <path fill="#d9e8ff" d="M28 32h53v50H28z"/>
+    <path fill="none" stroke="#2a548b" stroke-linecap="round" stroke-width="4" d="M41 65V50m9 21V44m10 30V41m9 24V50"/>
+  </g>
+ </defs>
+ <rect width="960" height="620" fill="url(#d)"/>
+ <text x="52" y="58" fill="#b7d6ff" font-size="20" letter-spacing="3">ORANGE-STREAMING</text>
+ <text x="908" y="58" text-anchor="end" fill="#b7d6ff" font-size="21">多平台推流示意</text>
+ <g fill="none" stroke-width="4" stroke="#8ab9fa" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M341 328h92m108 0h90M490 278v-56q0-52 52-52h89m-141 208v56q0 52 52 52h89"/>
+  <path d="m612 156 20 14-20 14m0 130 20 14-20 14m0 130 20 14-20 14"/>
+ </g>
+ <rect x="60" y="212" width="286" height="232" rx="28" fill="#315785" stroke="#75a4df" stroke-width="2"/>
+ <rect x="83" y="236" width="240" height="141" rx="15" fill="#10213a"/>
+ <rect x="165" y="289" width="56" height="38" rx="7" fill="#f7faff"/><path d="m227 300 20-10v36l-20-10Z" fill="#f7faff"/>
+ <g fill="#ff754d"><circle cx="108" cy="257" r="5"/><text x="120" y="263" font-size="16" font-weight="700">LIVE</text></g>
+ <text x="203" y="418" text-anchor="middle" font-size="25" fill="white">现场直播源</text>
+ <circle cx="490" cy="328" r="62" fill="#ff754d"/>
+ <g fill="none" stroke="white" stroke-width="6" stroke-linecap="round">
+   <circle cx="490" cy="328" r="7" fill="white"/>
+   <path d="M475 313a21 21 0 0 0 0 30m30-30a21 21 0 0 1 0 30m-41-41a36 36 0 0 0 0 52m52-52a36 36 0 0 1 0 52"/>
+ </g>
+ <use href="#target" x="647" y="113"/><use href="#target" x="647" y="271"/><use href="#target" x="647" y="429"/>
+ <g font-size="25" font-weight="600" fill="#142e52"><text x="750" y="178">平台 A</text><text x="750" y="336">平台 B</text><text x="750" y="494">平台 C</text></g>
+</svg>

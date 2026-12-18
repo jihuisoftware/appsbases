@@ -1,8 +1,29 @@
 # APPSBASES.com
 
-APPSBASES.com 是台州集汇软件的多项目产品官网。首页介绍五款产品，点击插画或名称可阅读产品定位、使用场景和特点，再选择是否体验。官网不要求登录，成员工具统一从页脚进入。
+APPSBASES.com 是台州集汇软件的多项目产品官网。首页介绍五款产品，点击插画或名称可阅读产品定位、使用场景和特点，再选择是否体验。官网不要求登录，集成版的成员工具统一从页脚进入。
 
 官网与五个应用通过 npm workspaces 管理。首页和产品介绍页在构建时生成完整 HTML，核心介绍和导航不依赖 API 或浏览器脚本。运行全部应用时，Vite 提供页面，Node.js API 提供账号、内容和团队数据。
+
+## 只发布产品官网
+
+首页和五个产品页可以独立部署。官网展示产品用途、应用场景、界面图和联系方式。ORANGE-STREAMING 的定位是**多平台推流与直播管理**，面向主播和直播运营团队。页面采用明确标注的场景示意图，通过邮件咨询接入。当前代码库没有连接外部直播平台或承诺可用的推流线路。
+
+```bash
+nvm use
+npm ci
+npm run build:site
+npm run preview:site -- --host 127.0.0.1 --port 4173 --strictPort
+```
+
+打开[静态官网预览](http://127.0.0.1:4173/)。将 `dist-showcase/` 的内容部署到域名根目录，保留目录结构。此版本不加载成员后台，不提交访问统计或反馈表单，不请求 API。产品按钮改为邮件咨询。默认规范域名为 `https://appsbases.com`。若正式域名不同，在构建前设置 `APPSBASES_PUBLIC_ORIGIN` 为实际的 HTTPS 站点根地址。部署时同步更新站点地图、robots.txt 和分享封面。
+
+### 品牌、产品资料与联系信息
+
+- [品牌信息](shared/brand.ts)、[项目注册表](shared/projects.ts)和[产品介绍](shared/introductions.ts)分别维护联系方式、应用标识与展示文案。官网联系邮箱为 `jihuisoftware@icloud.com`。
+- 企业微信二维码尚未提供，页脚先显示预留位。将核实后的原图放到 `public/brand/wecom.png`，重新启动开发服务或重新构建，即可替换占位。请保留二维码四周的空白。
+- 品牌图标放在 `public/brand/`，项目插画放在 `public/products-art/`。通过 `npm run build:cards` 在本地重新生成六张 1200 × 630 分享封面，生成后需要重新构建网站。
+- `npm run capture:products` 使用隔离数据库、模拟数据和本机 Chrome 拍摄四款应用的 WebP 截图，保存到 `public/showcase/`。AI 回答为示例。直播场景使用两张独立的 SVG 示意图。素材变动后需重新构建并复核，不要使用真实成员信息制作公开截图。
+- `npm run test:site` 对独立静态版检查页面跳转、图片预览、规范链接、站点地图和无后端运行。完整站点测试使用 `npm run check`。
 
 ## 首次在本机运行
 
@@ -93,14 +114,14 @@ npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 
 ## 子平台入口
 
-在[官网产品区](http://127.0.0.1:5173/#projects)点击任一产品进入介绍页。详情页提供一个应用入口，示例默认收起。下列五个介绍页均可单独分享。
+在[官网产品区](http://127.0.0.1:5173/#projects)点击任一产品进入介绍页。详情页提供一个主要体验或咨询入口，互动示例默认收起。下列五个介绍页均可单独分享。
 
 [ORANGE-AGENT](http://127.0.0.1:5173/products/orange-agent/) · [ORANGE-STREAMING](http://127.0.0.1:5173/products/orange-streaming/) · [OPERATION-AGENT](http://127.0.0.1:5173/products/operation-agent/) · [个人 HOMEPAGE](http://127.0.0.1:5173/products/homepage/) · [宠物街](http://127.0.0.1:5173/products/pet-street/)
 
 | 平台 | 本地入口 | 可以体验的功能 |
 | --- | --- | --- |
 | ORANGE-AGENT | [本机对话](http://127.0.0.1:5173/apps/orange-agent/) · [个人账号记录](http://127.0.0.1:5173/apps/orange-agent/?view=account) · [托管对话](http://127.0.0.1:5173/apps/orange-agent/?view=hosted) | 查询项目、连接本机模型或保存选定的会话。受邀成员还可使用站点管理员开启的服务器模型。 |
-| ORANGE-STREAMING | [样片与本机播放](http://127.0.0.1:5173/apps/orange-streaming/) · [团队媒体库](http://127.0.0.1:5173/apps/orange-streaming/?view=library) | 收藏本机片源，或登录观看团队授权的片目并跨设备续播。 |
+| ORANGE-STREAMING | [多平台直播](http://127.0.0.1:5173/products/orange-streaming/) | 了解直播源分发、开播准备与多平台直播管理场景，联系团队咨询接入。 |
 | OPERATION-AGENT | [本机看板](http://127.0.0.1:5173/apps/operation-agent/) · [团队看板](http://127.0.0.1:5173/apps/operation-agent/?view=team) | 本机整理任务，或登录团队工作区分配任务、查看变更和生成简报。 |
 | 个人 HOMEPAGE | [打开个人主页](http://127.0.0.1:5173/apps/homepage/) | 浏览公开作品，有相应权限的成员可在作品发布工作台保存草稿、发布和撤回。 |
 | 宠物街 | [打开宠物街](http://127.0.0.1:5173/apps/pet-street/) | 建立宠物档案，记录喂食、玩耍与散步。 |
@@ -177,6 +198,10 @@ npm run api
 对话附件和导入资料支持 UTF-8 文本、Markdown、CSV、JSON、LOG、文字版 PDF、DOCX 和 XLSX。单个文件上限 5 MiB，PDF 上限 80 页。浏览器提取正文，表格读取工作表中的单元格值，公式使用文件内已有的缓存值。扫描件需先识别文字。对话附件每轮一份、正文上限 24,000 字符。原始文件留在设备上。
 
 输入问题后可勾选至多三份资料，预览每份资料按关键词选出的至多两段文本。服务端按账号及版本重新取用资料。发送成功后清空本轮附件和勾选，智能体仍可继续使用。对话记录保存提问、模型回复及引用名称。模型回复可能复述输入内容，继续对话时这些问答会进入上下文。回复支持 Markdown 表格、代码高亮与复制原文。
+
+### 保留的内部媒体工具
+
+以下内容仅用于维护旧版团队媒体资料。集成站的默认入口已指向直播产品介绍，旧工具通过[本机片源](http://127.0.0.1:5173/apps/orange-streaming/?view=local)和[团队媒体库](http://127.0.0.1:5173/apps/orange-streaming/?view=library)访问。它们不属于官网承诺的直播能力。
 
 ### 通过网页管理视频
 
