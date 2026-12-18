@@ -3,11 +3,6 @@ import type {SearchResponse} from './console'
 import {projects} from './projects'
 import './tools.css'
 
-export function countPage(area:string){
-  void fetch('/api/operations/open',{method:'POST',headers:{'Content-Type':'application/json'},
-    credentials:'omit',body:JSON.stringify({area})}).catch(()=>{})
-}
-
 function GlobalSearch({home}:{home:string}){
   const dialog=useRef<HTMLDialogElement>(null)
   const input=useRef<HTMLInputElement>(null)

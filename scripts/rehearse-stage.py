@@ -105,7 +105,7 @@ http {{
     fastcgi_temp_path "{temp}/fastcgi";
     uwsgi_temp_path "{temp}/uwsgi";
     scgi_temp_path "{temp}/scgi";
-    types {{ text/html html; text/javascript js; text/css css; video/mp4 mp4; }}
+    types {{ text/html html; text/javascript js; text/css css; video/mp4 mp4; image/svg+xml svg; }}
     upstream appsbases_api {{ server 127.0.0.1:{api_port}; }}
     server {{
         listen 127.0.0.1:{tls_port} ssl;
@@ -153,11 +153,16 @@ http {{
             content, headers = request(urljoin(page, asset.decode()))
             assert content and "immutable" in headers["Cache-Control"]
         if not page.startswith("/apps/"):
-            assert b'<h1>' in html and b'property="og:description"' in html
+            assert b'<h1' in html and b'property="og:description"' in html
             assert "台州集汇软件" in html.decode()
             links = [urljoin(page, link.decode()) for link in re.findall(rb'<a [^>]*href="([^"]+)"', html)]
+            covers = re.findall(rb'<img [^>]*src="([^"]+\.svg)"',html)
+            assert len(covers) == (5 if page == "/" else 1)
+            for cover in covers:
+                assert request(urljoin(page,cover.decode()))[0].startswith(b"<svg")
             if page == "/":
-                assert set(pages[1:]).issubset(links)
+                assert {f"/products/{slug}/" for slug in slugs}.issubset(links)
+                assert not any(link.startswith("/apps/") for link in links)
             else:
                 app = page.replace("/products/","/apps/")
                 assert app in links and "/#projects" in links

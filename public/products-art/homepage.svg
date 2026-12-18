@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" fill="none">
+  <defs><clipPath id="land"><rect x="261" y="105" width="115" height="90" rx="5"/></clipPath></defs>
+  <ellipse cx="240" cy="228" rx="153" ry="10" fill="#b3a1d8" opacity=".65"/>
+  <g stroke="#2c2635" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+    <g transform="rotate(-5 229 141)">
+      <rect x="110" y="52" width="242" height="166" rx="16" fill="#2d2939"/>
+      <rect x="105" y="46" width="242" height="166" rx="16" fill="#fffaf4"/>
+      <path d="M106 78h240"/>
+      <circle cx="125" cy="62" r="4" fill="#ff8955" stroke-width="2"/>
+      <circle cx="139" cy="62" r="4" fill="#ffdb74" stroke-width="2"/>
+      <circle cx="153" cy="62" r="4" fill="#85cca8" stroke-width="2"/>
+      <path d="M292 62h33M132 162h74m-74 15h52" stroke-width="5"/>
+      <circle cx="155" cy="119" r="26" fill="#c7b2ef"/>
+      <path d="M137 137c3-11 12-13 18-13s15 2 18 13a26 26 0 0 1-36 0Z" fill="#7452aa"/>
+      <circle cx="155" cy="113" r="10" fill="#ffba91"/>
+      <path d="M212 110h56m-56 15h30" stroke="#bbaecb" stroke-width="7"/>
+    </g>
+    <g transform="rotate(11 316 157)">
+      <rect x="255" y="100" width="135" height="119" rx="12" fill="#342a42"/>
+      <rect x="251" y="95" width="135" height="119" rx="12" fill="white"/>
+      <g clip-path="url(#land)" stroke="none">
+        <path d="M261 105h115v90H261z" fill="#f9ce87"/>
+        <circle cx="343" cy="129" r="14" fill="#fff9d2"/>
+        <path d="m245 188 51-55 49 43 42-28v56H245Z" fill="#af91d8"/>
+        <path d="m250 173 33-13 39 19 30-26 32 25v23H250Z" fill="#655384"/>
+      </g>
+      <rect x="261" y="105" width="115" height="90" rx="5" stroke-width="2.6"/>
+    </g>
+    <path d="M81 107q0 23 23 23-23 0-23 22 0-22-22-22 22 0 22-23Z" fill="#fff8d4" stroke-width="2.7"/>
+    <path d="m373 61 12-16m-6 30 19-3M91 183l-19 5m24 9-9 13"/>
+  </g>
+</svg>

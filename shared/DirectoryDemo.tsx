@@ -36,11 +36,3 @@ export function BoardDemo(){
     <pre id="sample-report" hidden={!visible}>{report.text}</pre>
   </div>
 }
-
-export function DirectoryDemo(){
-  return <section className="directory-hero"><div className="directory-intro">
-    <span className="hero-label">台州集汇软件</span><h1>产品工作台<span>.</span></h1>
-    <p>在这里与模型对话、协作运营、观看视频，或记录作品与宠物日常。</p>
-    <a href="#projects">浏览五个产品</a> <a className="demo-team" href="./apps/operation-agent/?view=team">进入团队看板</a>
-  </div><BoardDemo/></section>
-}

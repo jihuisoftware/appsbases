@@ -1,4 +1,5 @@
-import {SiteTools,countPage} from './SiteTools'
+import {SiteTools} from './SiteTools'
+import {countPage} from './countPage'
 import {useEffect} from 'react'
 import {apiRequest} from './api'
 import type { Project } from './projects'

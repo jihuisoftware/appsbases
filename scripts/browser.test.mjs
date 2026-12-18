@@ -55,7 +55,7 @@ async function fixture(t){
   try{
     await dev.listen()
     const url='http://'+host+':'+dev.httpServer.address().port
-    assert.match(await (await fetch(url+'/')).text(),/生成示例简报/)
+    assert.match(await (await fetch(url+'/')).text(),/我们的产品/)
     assert.deepEqual(await (await fetch(url+'/api/health/ready')).json(),{ok:true})
     assert.deepEqual(await (await fetch(url+'/api/publications/')).json(),[])
   }finally{await dev.close()}
@@ -100,7 +100,7 @@ async function fits(page){
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,page.url())
 }
 
-test('Chrome 官网示例、跨设备交接、账号管理与匿名撤回',{timeout:90000},async t=>{
+test('Chrome 产品介绍与按需试用、跨设备交接、账号管理与匿名撤回',{timeout:90000},async t=>{
   const {origin,page,invite,errors,switchClient}=await fixture(t)
   const admin=await page(),member=await page(true),visitor=await page(true)
   const send=async(path,data,method='POST')=>{
@@ -109,6 +109,13 @@ test('Chrome 官网示例、跨设备交接、账号管理与匿名撤回',{time
     return response.json()
   }
   await visitor.goto('/')
+  await fits(visitor)
+  assert.equal(await visitor.locator('main .product-link').count(),5)
+  assert.equal(await visitor.locator('main button,main select,.site-tools').count(),0)
+  if(process.env.CHECK_LAYOUT)await visitor.screenshot({path:join(process.env.CHECK_LAYOUT,'products-mobile.png'),fullPage:true})
+  await visitor.getByRole('link',{name:'OPERATION-AGENT 产品介绍'}).tap()
+  await visitor.getByRole('heading',{level:1,name:'OPERATION-AGENT'}).waitFor()
+  await visitor.locator('.sample summary').tap()
   await button(visitor,'完成核对任务').tap()
   await button(visitor,'生成示例简报').tap()
   assert.match(await visitor.locator('#sample-report').innerText(),/已完成 1/)
@@ -167,6 +174,7 @@ test('Chrome 官网示例、跨设备交接、账号管理与匿名撤回',{time
   const open=await Promise.all(['/products/homepage/','/apps/homepage/','/apps/homepage/?work='+id].map(async url=>{
     const tab=await page(true)
     await tab.goto(url)
+    if(url==='/products/homepage/')await tab.locator('.sample summary').tap()
     await tab.getByText(title,{exact:true}).waitFor()
     await fits(tab)
     return tab
@@ -204,7 +212,9 @@ test('工作台、项目评论通知、资料和附件、AI 拆解与任务回�
   const a=await page(),b=await page(true)
   if(process.env.CHECK_LAYOUT){
     await a.goto('/')
-    await a.screenshot({path:join(process.env.CHECK_LAYOUT,'portal.png')})
+    await a.screenshot({path:join(process.env.CHECK_LAYOUT,'portal.png'),fullPage:true})
+    await a.getByRole('link',{name:'ORANGE-STREAMING 产品介绍'}).click()
+    await a.screenshot({path:join(process.env.CHECK_LAYOUT,'product-detail.png'),fullPage:true})
   }
   await register(a,'负责人',invite)
   const issued=await a.request.post(origin+ops+'invitations',{headers:{Origin:origin},data:{canEdit:true}})
@@ -434,13 +444,13 @@ test('管理后台权限与统计、深色模式及跨应用搜索',{timeout:900
   await admin.getByText('操作已生效').waitFor()
   await member.goto('/?view=admin')
   await member.getByText('需要团队管理员权限').waitFor()
-  await guest.goto('/')
+  await guest.goto('/?view=desk')
   await button(guest,'全局搜索').click()
   await guest.getByLabel('搜索关键词').fill('交付验收报告')
   await guest.getByText('没有找到匹配内容。').waitFor()
   await guest.keyboard.press('Escape')
   await fits(guest)
-  await member.goto('/')
+  await member.goto('/?view=desk')
   await button(member,'切换到深色').tap()
   if(process.env.CHECK_LAYOUT)await member.screenshot({path:join(process.env.CHECK_LAYOUT,'night.png')})
   await member.keyboard.press('Control+k')
@@ -550,5 +560,30 @@ test('文件、团队消息、日程、甘特图与站点装修联动',{timeout:
   await b.goto('/apps/homepage/?site=spring')
   await b.locator('.personal-site[data-center=true][data-serif=true]').waitFor()
   await fits(b)
+  assert.deepEqual(errors,[])
+})
+
+
+test('五个产品均可直接阅读，首页和详情在脚本关闭后仍能导航',{timeout:60000},async t=>{
+  const {page,errors}=await fixture(t)
+  const visitor=await page(true)
+  await visitor.goto('/')
+  const links=await visitor.locator('.product-link').evaluateAll(nodes=>nodes.map(a=>a.href))
+  assert.equal(links.length,5)
+  const offline=await visitor.context().browser().newPage({javaScriptEnabled:false,viewport:{width:360,height:760}})
+  await offline.goto(new URL('/',visitor.url()).href)
+  assert.equal(await offline.locator('.product-link').count(),5)
+  for(const url of links){
+    await offline.goto(url)
+    assert.equal(await offline.locator('.highlights article').count(),3)
+    assert.equal(await offline.locator('a[href*="/apps/"]').count(),1)
+    assert.ok(await offline.locator('.cover img').evaluate(img=>img.complete&&img.naturalWidth>0))
+    await fits(offline)
+    await visitor.goto(url)
+    await fits(visitor)
+    await visitor.locator('.browse-products a').last().click()
+    assert.equal(visitor.url(),links[(links.indexOf(url)+1)%links.length])
+  }
+  await offline.close()
   assert.deepEqual(errors,[])
 })

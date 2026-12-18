@@ -5,15 +5,13 @@ import {act,createElement} from 'react'
 import {JSDOM} from 'jsdom'
 import {createServer} from 'vite'
 
-test('公开页面首个响应包含产品与真实入口，React 接管后可操作示例和读取公开作品',async t=>{
+test('首页只展示五个项目，产品页先介绍用途，展开后可体验示例和读取公开作品',async t=>{
   const vite=await createServer({server:{middlewareMode:true,hmr:false,watch:null,ws:false},optimizeDeps:{noDiscovery:true}})
   t.after(()=>vite.close())
   const {projects}=await vite.ssrLoadModule('/shared/projects.ts')
   const {Directory}=await vite.ssrLoadModule('/shared/Directory.tsx')
   const {ProductPage}=await vite.ssrLoadModule('/shared/ProductPage.tsx')
-  const routes=[{slug:'',views:[]},
-    {slug:'orange-agent',views:['','account','hosted']},{slug:'orange-streaming',views:['','library']},
-    {slug:'operation-agent',views:['','team']},{slug:'homepage',views:['','local','people','studio']},{slug:'pet-street',views:['','private','care','square']}]
+  const routes=['',...projects.map(p=>p.slug)]
   const publicWork={id:'one',title:'公开作品一',summary:'作品摘要'}
   let published=[publicWork],unavailable=false
   let reads=0
@@ -31,7 +29,7 @@ test('公开页面首个响应包含产品与真实入口，React 接管后可�
     assert.equal(options.credentials,'omit');assert.equal(options.cache,'no-store');reads++
     return Response.json(published,{status:unavailable?503:200})
   })
-  for(const {slug,views} of routes){
+  for(const slug of routes){
     const prefix=slug?'products/'+slug+'/':''
     const file=prefix+'index.html'
     const html=await vite.transformIndexHtml('/'+file,await readFile(file,'utf8'))
@@ -42,17 +40,22 @@ test('公开页面首个响应包含产品与真实入口，React 接管后可�
     globalThis.IS_REACT_ACT_ENVIRONMENT=true
     const project=projects.find(p=>p.slug===slug)
     const container=document.querySelector('#root'),heading=container.querySelector('h1')
-    assert.equal(heading.textContent,project?.name??'产品工作台.')
+    assert.equal(heading.textContent,project?.name??'我们的产品')
     assert.equal(document.querySelector('meta[property="og:title"]').content,document.title)
     assert.equal(document.querySelectorAll('meta[name=description]').length,1)
+    assert.equal(container.querySelector('.site-tools,.workspace,.directory-demo,video'),null)
+    assert.equal(container.querySelectorAll('header nav a').length,2)
+    assert.equal(container.querySelector('footer a').href,'https://example.test/deploy/?view=desk')
     if(project){
-      const links=[...document.querySelectorAll('.product-access a')].map(a=>a.href)
-      assert.deepEqual(links,views.map(view=>'https://example.test/deploy/apps/'+slug+'/'+(view?'?view='+view:'')))
-      assert.ok(document.querySelector('footer').textContent.includes('台州集汇软件'))
+      assert.equal(container.querySelectorAll('.highlights article').length,3)
+      assert.equal(container.querySelector('.experience').href,'https://example.test/deploy/apps/'+slug+'/')
+      assert.equal(container.querySelector('.sample').open,false)
+      assert.equal(container.querySelector('img').src,'https://example.test/deploy/products-art/'+slug+'.svg')
+      assert.ok(container.querySelector('footer').textContent.includes('台州集汇软件'))
     }else{
-      assert.deepEqual([...document.querySelectorAll('#projects h3 a')].map(a=>a.pathname),projects.map(p=>'/deploy/products/'+p.slug+'/'))
-      assert.deepEqual([...document.querySelectorAll('.card-action')].map(a=>a.pathname),projects.map(p=>'/deploy/apps/'+p.slug+'/'))
-      assert.equal(document.querySelector('#upcoming a'),null)
+      assert.deepEqual([...container.querySelectorAll('#projects .product-link')].map(a=>a.pathname),projects.map(p=>'/deploy/products/'+p.slug+'/'))
+      assert.equal(container.querySelectorAll('main button,main input,main select,main a[href*="/apps/"]').length,0)
+      assert.equal(container.querySelectorAll('main img').length,5)
     }
     const {hydrateRoot}=await import('react-dom/client')
     const errors=[]
@@ -63,7 +66,15 @@ test('公开页面首个响应包含产品与真实入口，React 接管后可�
       assert.deepEqual(errors,[])
       assert.equal(document.querySelector('h1'),heading)
       const button=text=>[...container.querySelectorAll('button')].find(el=>el.textContent===text)
-      if(!slug || slug==='operation-agent'){
+      if(!slug){
+        assert.equal(container.querySelector('.sample'),null)
+        assert.equal(reads,0)
+        continue
+      }
+      const preview=container.querySelector('.sample')
+      assert.equal(preview.querySelector('button,video,.product-example'),null)
+      await act(async()=>{preview.open=true;preview.dispatchEvent(new window.Event('toggle'))})
+      if(slug==='operation-agent'){
         await act(()=>button('完成核对任务').click())
         assert.match(document.querySelector('[role=status]').textContent,/已完成 1 · 逾期 0/)
         assert.equal(document.activeElement,document.querySelector('select'))

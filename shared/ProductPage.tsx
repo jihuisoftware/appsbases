@@ -1,35 +1,12 @@
 import {useState} from 'react'
 import {usePublication} from './usePublication'
-import {Artwork,Masthead,SiteFooter} from './ui'
+import {Arrow,Cover,PublicFooter,PublicHeader} from './Showcase'
+import {introductions} from './introductions'
+import {projects,type Project} from './projects'
 import {BoardDemo} from './DirectoryDemo'
 import {FeedbackForm} from './FeedbackForm'
 import {lookup} from './project-lookup'
-import type {Project} from './projects'
 
-type Entry={label:string,view:string,detail:string}
-type Guide={headline:string,entries:Entry[]}
-const guides:Record<Project['slug'],Guide>={
-  'orange-agent':{headline:'选择在哪里进行对话',entries:[
-    {label:'本机项目查询与模型',view:'',detail:'直接查询项目。连接这台设备上的 Ollama 后可自由对话，主题保存在浏览器中。'},
-    {label:'个人账号记录',view:'account',detail:'登录后保存选定的会话版本，也可以在另一台设备取回。'},
-    {label:'托管对话',view:'hosted',detail:'受邀成员使用管理员启用的服务器模型。发送前可选择带入的本机问答。'}]},
-  'orange-streaming':{headline:'播放本机片源或团队片目',entries:[
-    {label:'样片与本机播放',view:'',detail:'播放 MP4 或 HLS，收藏的片源地址保存在当前浏览器。'},
-    {label:'团队媒体库',view:'library',detail:'登录后收藏授权片目、建立播放列表并跨设备续播。管理员可上传视频和字幕。'}]},
-  'operation-agent':{headline:'从任务状态生成运营简报',entries:[
-    {label:'本机看板',view:'',detail:'直接创建任务、更新状态并生成简报，数据留在当前浏览器。'},
-    {label:'团队工作区',view:'team',detail:'受邀成员按权限指派任务、查看变更历史，共享团队简报。'}]},
-  'homepage':{headline:'浏览作品与作者介绍',entries:[
-    {label:'公开作品',view:'',detail:'访问已发布版本。获授权的编辑者和发布负责人可从主页打开作品发布工作台。'},
-    {label:'我的本机简介',view:'local',detail:'在当前浏览器编辑个人介绍，发布前可在本机保存和查看。'},
-    {label:'浏览公开站点',view:'people',detail:'按姓名、地址或介绍查找个人站点，阅读文章和浏览相册。'},
-    {label:'我的个人站点',view:'studio',detail:'受邀成员可设置个人地址和主题，保存草稿后由本团队的发布负责人审核。'}]},
-  'pet-street':{headline:'按宠物查看每天的照护记录',entries:[
-    {label:'本机记录',view:'',detail:'为宠物建档，记录喂食、散步和玩耍。本机记录保存在当前浏览器。'},
-    {label:'私人账号档案',view:'private',detail:'受邀成员可选择导入本机档案，保存照片并跨设备查看自己的宠物时间线。'},
-    {label:'照护中心',view:'care',detail:'登记体重、消费和提醒，授权家人共同维护照护账本。'},
-    {label:'动态广场',view:'square',detail:'浏览主人主动公开的宠物主页，登录后可关注和评论。'}]}
-}
 
 function QueryExample(){
   const questions=['这些项目由谁开发？','有哪些流媒体项目？']
@@ -61,13 +38,39 @@ function Example({slug}:{slug:Project['slug']}){
   }
 }
 export function ProductPage({project}:{project:Project}){
-  const guide=guides[project.slug]
-  const app='../../apps/'+project.slug+'/'
-  return <div className="page product-page"><Masthead home="../../"><nav><a href="../../#projects">返回项目目录</a><a href="../../?view=desk">个人工作台</a></nav></Masthead>
-    <main><section className={'product-banner '+project.shape+'-surface'}><div><p>{project.label}</p><h1>{project.name}</h1><p>{project.summary}</p></div>
-      <div className="product-emblem"><Artwork shape={project.shape}/></div></section>
-    <div className="product-body"><section className="product-access"><h2>{guide.headline}</h2>
-      {guide.entries.map(entry=><div key={entry.label}><h3><a href={app+(entry.view?'?view='+entry.view:'')}>{entry.label}</a></h3><p>{entry.detail}</p></div>)}
-    </section><Example slug={project.slug}/></div></main>
-    <FeedbackForm initial={project.slug}/><SiteFooter project={project}/></div>
+  const info=introductions[project.slug]
+  const next=projects[(projects.findIndex(p=>p.slug===project.slug)+1)%projects.length]
+  const [preview,show]=useState(false)
+  return <div className="showcase">
+    <PublicHeader root="../../"/>
+    <main>
+      <div className="detail-intro">
+        <div className="detail-copy">
+          <span className="category-name">{info.category}</span>
+          <h1>{project.name}</h1>
+          <h2>{info.headline}</h2>
+          <p>{info.description}</p>
+          <a className="experience" href={'../../apps/'+project.slug+'/'}>{project.action}<Arrow diagonal/></a>
+          <small>{info.note}</small>
+        </div>
+        <Cover project={project} root="../../"/>
+      </div>
+      <section className="highlights" aria-label="产品特点">
+        {info.highlights.map(([title,detail],i)=><article key={title}>
+          <span aria-hidden="true">0{i+1}</span><h3>{title}</h3><p>{detail}</p>
+        </article>)}
+      </section>
+      <details className="sample" onToggle={e=>show(e.currentTarget.open)}>
+        <summary>{info.example}</summary>
+        <noscript>启用 JavaScript 后可查看示例。</noscript>
+        {preview && <Example slug={project.slug}/>}
+      </details>
+      <nav className="browse-products" aria-label="继续浏览">
+        <a href="../../#projects">全部产品</a>
+        <a href={'../'+next.slug+'/'}><span>下一个产品</span> {next.name} <Arrow/></a>
+      </nav>
+    </main>
+    <FeedbackForm initial={project.slug}/>
+    <PublicFooter root="../../"/>
+  </div>
 }

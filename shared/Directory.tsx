@@ -1,30 +1,33 @@
-import { DirectoryDemo } from './DirectoryDemo'
 import {FeedbackForm} from './FeedbackForm'
-import { projects } from './projects'
-import { Artwork, Masthead, SiteFooter } from './ui'
+import {projects} from './projects'
+import {Arrow,Cover,PublicFooter,PublicHeader} from './Showcase'
 
-export function Directory() {
-  return <div className="page portal">
-    <Masthead home="./"><nav aria-label="主导航"><a href="#projects">产品</a><a href="#about">开发方</a><a className="desk-entry" href="?view=desk">个人工作台 ↗</a></nav></Masthead>
+export function Directory(){
+  return <div className="showcase">
+    <PublicHeader root="./"/>
     <main>
-      <DirectoryDemo/>
-      <section id="projects"><div className="section-head"><h2>项目目录</h2><span>{projects.length} 个项目</span></div>
-        <div className="cards">{projects.map(project =>
-          <article className="card" key={project.slug}>
-            <div className={'card-image ' + project.shape + '-surface'}><Artwork shape={project.shape}/></div>
-            <div className="caption">
-              <h3><a href={`./products/${project.slug}/`} aria-label={project.name+' 产品介绍'}>{project.name}</a></h3>
-              <p>{project.summary}</p><small>{project.access}</small>
-              <a className="card-action" href={`./apps/${project.slug}/`}>{project.action}</a>
-            </div>
+      <section id="projects" aria-labelledby="catalogue-title">
+        <div className="catalogue-intro">
+          <h1 id="catalogue-title">我们的产品</h1>
+          <p>台州集汇软件开发的五款应用，涵盖团队协作、内容创作和日常生活。</p>
+        </div>
+        <div className="catalogue">{projects.map(p=>
+          <article key={p.slug}>
+            <a className="product-link" href={'./products/'+p.slug+'/'} aria-label={p.name+' 产品介绍'}>
+              <Cover project={p} root="./"/>
+              <div className="product-name"><h2>{p.name}</h2><Arrow diagonal/></div>
+              <p>{p.summary}</p>
+            </a>
           </article>)}</div>
       </section>
-      <section className="company-section" id="about"><div><h2>台州集汇软件</h2><p>APPSBASES.com 开发方</p></div>
-        <div><p>我们在这里开发和维护五个 Web 应用。个人可直接体验项目查询、视频播放和宠物记录，受邀成员可进入团队看板协作。</p>
-        <a className="text-link" href="./apps/homepage/">查看已发布作品</a></div></section>
-      <section className="roadmap" id="upcoming"><h2>开发计划</h2><p lang="en">ORANGE GAME</p><span>规划中</span></section>
+      <section id="about" className="about-studio">
+        <h2>关于我们</h2>
+        <div><h3>台州集汇软件</h3>
+          <p>我们为个人和小团队开发网页应用。从整理一次项目交接，到分享一组摄影作品，每款产品都围绕一个具体的使用场景设计，打开浏览器就能体验。</p>
+        </div>
+      </section>
     </main>
     <FeedbackForm/>
-    <SiteFooter/>
+    <PublicFooter root="./"/>
   </div>
 }

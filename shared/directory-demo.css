@@ -1,7 +1,3 @@
-.directory-hero { display:grid; grid-template-columns:0.9fr 1.1fr; background:#ff692e; padding:clamp(18px,3vw,48px); align-items:center; gap:clamp(20px,4vw,68px) }
-.directory-intro h1 { font-size:clamp(2.5rem,5.6vw,6.2rem); letter-spacing:-.08em; margin:.24em 0 }
-.directory-intro h1 span { color:#fff }
-.directory-intro a { display:inline-block; margin-top:28px; padding:10px 18px; background:#20251f; color:white; border-radius:4px }
 .directory-demo { background:#fafaf6; padding:clamp(12px,2vw,28px); border:1px solid #252923; border-radius:5px; min-width:0 }
 .demo-heading,.directory-demo li,.demo-actions { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap }
 .demo-heading span,.directory-demo small { font-size:.85rem; color:#555b50 }
@@ -13,32 +9,13 @@
 .demo-actions button { border:1px solid #aaada2; border-radius:4px; background:white; font:inherit; padding:7px 12px; cursor:pointer }
 .demo-actions button:disabled { opacity:.55 }
 .directory-demo pre { white-space:pre-wrap; font:inherit; line-height:1.55 }
-@media(max-width:760px){.directory-hero {grid-template-columns:1fr}.directory-intro a {margin-top:14px}}
-
-.directory-intro .demo-team { background:transparent; color:#20251f; text-decoration:underline; text-underline-offset:4px }
-.directory-intro p { line-height:1.75; max-width:23em }
 .directory-demo li[draggable] { cursor:grab }
 .directory-demo li[draggable]:active { cursor:grabbing }
 .directory-demo li select { cursor:pointer }
 .directory-demo :focus-visible,.product-example :focus-visible,.feedback-form :focus-visible { outline:3px solid #194ca8; outline-offset:3px }
-#projects .card { position:relative }
-#projects .caption h3 a::after { content:""; position:absolute; inset:0 }
-#projects .card-action { position:relative; width:fit-content; padding-block:8px }
-.product-page .product-example { min-width:0; overflow-wrap:anywhere }
-.product-page .product-access a { display:inline-block; padding-block:6px }
-.product-page .product-access a:hover,.card-action:hover { color:#a33408 }
 .directory-demo select,.product-example button { font:inherit; border:1px solid #afb3a8; border-radius:4px; background:#fff; color:#242922; padding:8px 12px }
 .demo-targets,.example-questions { display:flex; gap:8px; flex-wrap:wrap }
 .demo-targets span { flex:1; padding:14px; border:2px dashed #6c7566; text-align:center }
-.product-page header>a:last-child,.caption h3 a,.product-access a { text-decoration:underline; text-underline-offset:4px }
-.product-banner { display:grid; grid-template-columns:minmax(0,1fr) minmax(120px,26%); align-items:center; gap:24px; padding:clamp(24px,4vw,64px) }
-.product-banner h1 { font-size:clamp(2.2rem,5.4vw,5.4rem); letter-spacing:-.06em; line-height:1.08; margin:.2em 0; overflow-wrap:anywhere }
-.product-banner p { max-width:42em; line-height:1.65 }
-.product-emblem { container-type:inline-size; display:grid; place-items:center; aspect-ratio:1.4 }
-.product-body { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); gap:clamp(20px,5vw,76px); margin:clamp(24px,4vw,56px) 0; align-items:start }
-.product-access>div,.product-example article { margin-top:16px; border-top:1px solid var(--line); padding-top:14px }
-.product-body p { line-height:1.65 }
-.product-access p { margin-top:5px; color:#4d534a }
 .product-example { border:1px solid var(--line); padding:clamp(16px,2.5vw,36px); background:#fff }
 .product-example h2 { margin-bottom:16px }
 .product-example video { display:block; background:#171916; width:100%; aspect-ratio:16/9 }
@@ -57,32 +34,8 @@
 .feedback-form p { color:#4d534a; line-height:1.55 }
 .feedback-form button { background:#20251f; color:white; justify-self:start; cursor:pointer }
 .feedback-form button:disabled { background:#62665f; cursor:default }
-@media(max-width:680px){
-  .product-body { grid-template-columns:1fr }
-  .product-banner { grid-template-columns:minmax(0,1fr) 16%; gap:8px }
-  .demo-actions button,.directory-demo select,.example-questions button { min-height:44px }
-}
-@media(max-width:520px){
-  #projects .cards { grid-template-columns:1fr }
-  #projects .card { display:grid; grid-template-columns:minmax(76px,26%) 1fr; gap:14px; border-bottom:1px solid var(--line); padding-bottom:14px }
-  #projects .card-image { aspect-ratio:1 }
-  #projects .caption { border:0; padding:0 }
-  #projects .caption small { margin-bottom:8px }
-  #projects .card-action { align-self:start; padding:6px 0 }
-}
-.portal .directory-hero { background:radial-gradient(circle at 47% 0,#354d42,transparent 57%),#192922; border-radius:24px; padding:clamp(20px,4vw,64px); position:relative; overflow:hidden }
-.portal .directory-intro { color:#fff; min-width:0 }
-.portal .directory-intro h1 { font-size:clamp(2.3rem,5.2vw,5.7rem); letter-spacing:-.055em; margin:.27em 0 }
-.portal .directory-intro h1 span,.portal .hero-label { color:#ff925f }
-.portal .directory-intro p { color:#d4dfd6 }
-.portal .directory-intro a { background:#ff9059; color:#17251f; border-radius:32px; font-weight:650 }
-.portal .directory-intro .demo-team { background:transparent; color:white }
-.portal .directory-demo { border:0; border-radius:16px; box-shadow:0 16px 44px #0f1f1740; background:#fff }
-.portal .directory-demo select { padding:8px; background:#f5f6f1; color:#27372c; border:1px solid #d9ded6; border-radius:8px }
-.portal .demo-actions button { border-radius:10px; font-size:.9rem }
-.portal .demo-actions button[aria-expanded] { background:#26392f; color:white; border-color:#26392f }
-.portal .card-image { border-radius:16px }
-.portal .caption { border:0 }
-.portal .caption h3 { letter-spacing:-.04em }
-.portal .card-action { font-weight:650; border-bottom:2px solid #ef783e }
-@media(max-width:520px){.portal .directory-intro a{padding-inline:12px;font-size:.9rem}}
+.product-example { border-radius:12px; overflow-wrap:anywhere }
+.product-example article { border-top:1px solid var(--line); margin-top:14px; padding-top:14px }
+.product-example p { line-height:1.7 }
+.product-example a {text-decoration:underline;text-underline-offset:4px}
+.sample :is(button,select) {min-height:40px}
