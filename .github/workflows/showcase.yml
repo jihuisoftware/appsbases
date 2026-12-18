@@ -27,10 +27,20 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --no-fund --no-audit
+      - name: 准备视频转码工具
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -version
+          ffprobe -version
+          ffmpeg -hide_banner -encoders | grep 'libx264 '
       - name: 检查构建环境
         run: |
           google-chrome --version
           python3 --version
+          APPSBASES_STATE="$RUNNER_TEMP/media-smoke" python3 scripts/prepare-media.py --web \
+            --team 00000000-0000-0000-0000-000000000001 --title "Test" \
+            --source "Local fixture" --video public/media/wave.mp4
       - name: 类型、服务端、界面、整站和独立应用
         run: npm run check
         env:
