@@ -32,7 +32,7 @@ export async function notify(sql:Sql,user:Account,task:string,comment=false){
 
 async function personal(sql:Sql,user:Account){
   const params=[user.id,user.team_id]
-  const {rows:[profile]}=await sql.query(`SELECT a.id,a.display_name,a.login,a.bio,a.symbol,t.name AS team
+  const {rows:[profile]}=await sql.query(`SELECT a.id,a.admin,a.display_name,a.login,a.bio,a.symbol,t.name AS team
     FROM accounts a JOIN teams t ON a.team_id=t.id WHERE a.id=$1 AND t.id=$2`,params)
   const {rows:apps}=await sql.query('SELECT slug,favorite,opened_at FROM app_activity WHERE owner=$1 ORDER BY opened_at DESC NULLS LAST',[user.id])
   const {rows:notices}=await sql.query(`SELECT n.id,n.task_id,n.message,n.seen,n.created_at,t.title FROM notifications n

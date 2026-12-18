@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto'
 import type {Sql} from './db.ts'
 
 // The original idempotent schema also initializes unversioned pilot databases.
-const files=['schema.sql','migrations/002-members.sql','migrations/003-board.sql','migrations/004-workspace.sql','migrations/005-products.sql']
+const files=['schema.sql','migrations/002-members.sql','migrations/003-board.sql','migrations/004-workspace.sql','migrations/005-products.sql','migrations/006-console.sql']
 
 export async function migrate(sql:Sql,exec:(script:string)=>Promise<unknown>,steps=files){
   await sql.query('SELECT pg_advisory_xact_lock(236184)')

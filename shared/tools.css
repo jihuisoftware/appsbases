@@ -1,0 +1,64 @@
+.site-tools { margin-left:auto; display:flex;align-items:center;gap:8px }
+.page .site-tools button { display:inline-flex; align-items:center; justify-content:center; gap:9px; cursor:pointer; background:transparent; color:inherit; border:1px solid var(--line); border-radius:24px; height:40px; min-width:40px; padding:0 10px; font:inherit;font-size:.9rem }
+.page .site-tools button:hover { border-color:currentColor }
+.page .site-tools button:focus-visible,.finder-link:focus-visible { outline:3px solid #dc753e }
+.page .site-tools .search-trigger { padding:0 14px }
+.site-tools svg { width:17px; height:17px; stroke:currentColor; stroke-width:1.8; fill:none; stroke-linecap:round }
+.site-tools kbd { color:#69746b;font-family:inherit;font-size:.75rem }
+.finder { box-sizing:border-box; width:min(660px,94vw); padding:0; border-radius:20px; border:1px solid var(--line); box-shadow:0 30px 100px #06161050; margin:10dvh auto auto; color:#17251f; max-height:80dvh }
+.finder::backdrop { background:#09221970; backdrop-filter:blur(5px) }
+.finder-head { display:flex;gap:10px;align-items:center; padding:14px 18px; border-bottom:1px solid var(--line) }
+.page .finder-head input { min-width:0;flex:1;color:inherit;font:inherit; font-size:1.15rem;background:none; border:0;outline:none; padding:8px }
+.finder-groups { padding:14px 18px 4px; display:flex; flex-wrap:wrap; gap:6px }
+.page .finder-groups button { height:32px; font-size:.84rem }
+.page .finder-groups button[aria-pressed=true] { background:#1b392f;color:white }
+.finder-results { padding:12px; max-height:50dvh; overflow:auto }
+.finder-results p { padding:20px }
+.finder-link { display:grid;grid-template-columns:5em 1fr auto;align-items:center;gap:12px;padding:13px;border-radius:12px; overflow-wrap:anywhere }
+.page .finder-link:hover { text-decoration:none }
+.finder-link[data-active=true] { background:#edf4ec }
+.finder-link span { color:#36604b; font-size:.86rem }
+.finder-link small { display:block;color:#626961; margin-top:5px }
+.finder-help { display:block; border-top:1px solid var(--line);padding:12px 20px;color:#5c655c }
+@media(max-width:870px) {
+  .page>header nav { width:100%;justify-content:space-between }
+  .page>header { gap:10px }
+  .site-tools kbd {display:none}
+}
+@media(max-width:425px){
+  .search-trigger span{display:none}
+  .page .site-tools .search-trigger {padding:0 10px}
+  .finder-link{font-size:.9rem;gap:6px;grid-template-columns:4.2em 1fr auto}
+}
+:root[data-mode=night] { color-scheme:dark; background:#111a18; color:#ecf1eb; --line:#42504b;--surface:#1d2926;--field:#293b35;--muted:#b5c6bd }
+[data-mode=night] .page :is(.panel,.desk-app,.finder,.lane,.task,.work,.directory-demo,.task-dialog,.pet-dialog,.studio,.message,.item,.report,.product-example,.public-story) { background-color:var(--surface);color:#ecf1eb;border-color:var(--line) }
+[data-mode=night] .page :is(button,input,select,textarea,.button,.task-meta span,.site-link,.message.user,.source-preview,.task-conflict,.pet-conflict,.model-hint,.badge,.desk-entry) {color:#eeefe8;background:var(--field);border-color:#576b61}
+[data-mode=night] .page :is(button:hover,.button:hover,.primary,button[aria-pressed=true],.item.active,.finder-link[data-active=true]) {background:#c4edce;color:#143226}
+[data-mode=night] .page :is(.caption p,.caption small,.section-head span,footer,.finder-help,.finder-link span,.finder-link small,.eyebrow,.empty,.muted,.desk-line small,.desk-panels p,.task p,.task-meta,.message small,.message time,.source-list small,.studio small,.media-entry small,.demo-heading span,.directory-demo small,.feedback-form p,.agent-location,.hosted-room>small,.site-tools kbd,.task-history time) {color:var(--muted)}
+[data-mode=night] .page .finder-link[data-active=true] :is(span,small){color:#2b493b}
+[data-mode=night] .page :is(.personal-site,.profile,.product-banner:not(.orbit-surface),.reply-body pre:not(:has(.hljs))){color:#142a21}
+[data-mode=night] .page .personal-site[data-theme="夜空"] {color:#fff}
+[data-mode=night] .page :is(.late,[role=alert]){color:#ffad91}
+[data-mode=night] .page .desk-welcome .controls{color:inherit}
+[data-mode=night] .page .directory-intro .demo-team{color:white}
+
+.page.workspace .panel { border-radius:14px }
+.page.workspace .lane { border-radius:16px }
+.page.workspace .task { border-radius:12px }
+.page.workspace :is(.app-title,.toolbar,.section-row) { overflow-wrap:anywhere }
+.page.workspace :is(.controls,.form-grid) > :is(button,.button,select) { border-radius:9px }
+.page.workspace .app-title .title-art { border-radius:14px }
+.page.workspace nav.controls[aria-label] { gap:8px }
+.page.workspace nav.controls[aria-label] a { border-radius:24px; padding-inline:16px }
+[data-mode=night] .page :is(.product-access p,.pet-sample dt,.story-copy figcaption,.publication-filter span,.pet-dialog>p,.studio legend,.pet-log small,.welcome,.welcome h3,.hosted-room>small,.agent-retry p,.company-section p,.credits,.section-head span){ color:var(--muted) }
+[data-mode=night] .page :is(.confirmation,.pet-log li,.item.active,.feedback-form button) { background:#304039;color:#f4f8f3 }
+[data-mode=night] .page .personal-site[data-theme] :is(input,select) {color:#f2f5ef}
+[data-mode=night] .page .card-action:hover,[data-mode=night] .page .product-access a:hover {color:#ffad85}
+[data-mode=night] .page .admin-bars .admin-bar {background:none}
+[data-mode=night] .page .task-meta [data-level] {background:#344b41;color:#fff}
+[data-mode=night] .page .task-meta [data-level="紧急"] {background:#642c22;color:#fff1de}
+[data-mode=night] .page .task-meta [data-level="高"] {background:#60441f;color:#fff5d1}
+@media(max-width:600px){
+  .page .site-tools button { min-height:44px; min-width:44px }
+  .page.workspace :is(.controls,.form-grid) > :is(button,.button,select) { min-height:44px }
+}

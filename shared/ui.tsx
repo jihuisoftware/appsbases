@@ -1,3 +1,4 @@
+import {SiteTools,countPage} from './SiteTools'
 import {useEffect} from 'react'
 import {apiRequest} from './api'
 import type { Project } from './projects'
@@ -16,7 +17,7 @@ export function Artwork({ shape }: { shape: Project['shape'] }) {
 
 export function Masthead({ home, children }: { home?: string, children?: React.ReactNode }) {
   const brand = <><span className="mark" aria-hidden="true"><i/><i/><i/></span>APPSBASES<span className="domain">.com</span></>
-  return <header>{home ? <a className="brand" href={home}>{brand}</a> : <span className="brand">{brand}</span>}{children}</header>
+  return <header>{home ? <a className="brand" href={home}>{brand}</a> : <span className="brand">{brand}</span>}<SiteTools home={home}/>{children}</header>
 }
 
 export function SiteFooter({ project }: { project?: Project }) {
@@ -32,6 +33,7 @@ export function Workspace({ slug, children }: { slug: Project['slug'], children:
   const project = projects.find(item => item.slug === slug)!
   const temporary = useTemporaryStorage()
   useEffect(()=>{
+    countPage('app/'+slug)
     let live=true
     void apiRequest<{id:string}>('/api/operations/identity').then(user=>{
       if(live)return apiRequest('/api/operations/desk/app','POST',{actorId:user.id,slug,open:true})

@@ -66,6 +66,10 @@ export function MediaLibrary() {
     }finally{pending.current=false;setBusy(false)}
   }
   useEffect(()=>{void load().catch(e=>setError(e.message))},[])
+  useEffect(()=>{
+    const target=new URLSearchParams(location.search).get('item')
+    if(target && desk?.items.some(i=>i.id===target))document.getElementById('media-'+target)?.scrollIntoView({block:'center'})
+  },[ready,desk?.user.id])
   if(!ready)return <p role="status">正在读取媒体库…</p>
   if(!desk)return <>{error && <p role="alert">{error} <button onClick={()=>run(load)}>重新连接</button></p>}<AccountForm loginHeading="登录团队媒体库" onSignedIn={load}/></>
   const ownerId=desk.user.id
@@ -142,7 +146,7 @@ export function MediaLibrary() {
       {visible.map(i=>{
         const expired=!!i.until && Date.parse(i.until)<=Date.now()
         const resume=i.position>0 && i.position<i.duration-Math.min(1,i.duration*.02)
-        return <article className="separated media-entry" key={i.id}>
+        return <article className="separated media-entry" id={'media-'+i.id} key={i.id}>
           {i.variants && !expired && <img loading="lazy" alt={i.title+'封面'} src={base+'/items/'+i.id+'/poster?v='+i.version}/>}
           <div><small>{i.category||'未分类'}　{i.tags} {desk.user.admin?' · '+i.plays+' 次点播':''}</small>
           <h3>{i.title}</h3><p>{mediaTime(i.duration)} · HLS / MP4 · {i.captions?'含字幕':'无字幕'}</p>

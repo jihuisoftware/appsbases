@@ -3,7 +3,7 @@ import {useEffect,useRef,useState} from 'react'
 import {stages,type TaskHistory,type TeamTask,type TeamReport,type Stage} from '../../shared/operations'
 import './team.css'
 
-export type Member={id:string,name:string,can_edit:boolean,admin:boolean,editorial_role:string,disabled:boolean}
+export type Member={id:string,name:string,can_edit:boolean,admin:boolean,editorial_role:string,disabled:boolean,access_version:number}
 type Draft=Pick<TeamTask,'title'|'assignee'|'due'|'stage'|'project'|'priority'>
 const labels={title:'任务名称',assignee:'负责人',due:'截止日期',stage:'状态',project:'所属项目',priority:'优先级'}
 const keys=Object.keys(labels) as (keyof Draft)[]

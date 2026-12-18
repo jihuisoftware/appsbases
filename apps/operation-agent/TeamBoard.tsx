@@ -181,6 +181,7 @@ export function TeamBoard() {
   return <section className="team-board">
     <div className="toolbar"><div><h2>{board.team}</h2><p>{board.user.display_name} · {editable?'可编辑':'只读'}</p></div>
       <div className="controls">
+        {board.user.admin && inDirectory && <a className="button" href="../../?view=admin">管理后台</a>}
         <button disabled={busy} onClick={()=>void perform(load)}>刷新看板</button>
         <button disabled={busy} onClick={()=>void perform(generateReport)}>{report?'更新团队简报':'生成团队简报'}</button>
         {report && <button onClick={()=>setReport(null)}>收起简报</button>}
@@ -293,22 +294,22 @@ export function TeamBoard() {
     {board.editorial && board.user.admin && <FeedbackInbox key={board.user.id} actor={board.user.id}/>}
     {board.user.admin && <details className="panel separated"><summary>团队成员与邀请</summary><form className="separated" onSubmit={e=>{
       e.preventDefault(); const data=fields(e.currentTarget)
-      void perform(async()=>{const result=await request<{invite:string}>('/invitations','POST',{canEdit:data.role==='member'});setInvite(result.invite)})
+      void perform(async()=>{const result=await request<{invite:string}>('/invitations','POST',{actorId:board.user.id,canEdit:data.role==='member'});setInvite(result.invite)})
     }}><label>邀请身份<select name="role"><option value="supervisor">主管（只读）</option><option value="member">成员（可编辑）</option></select></label><button disabled={busy}>生成一次性邀请码</button></form>
     {invite && <label>邀请码（24 小时内有效）<input readOnly value={invite} onFocus={e=>e.currentTarget.select()}/></label>}
     <ul className="member-list">{board.members.map(m=><li key={m.id}><strong>{memberName(board.members,m.id)}</strong>
     <span>{m.admin ? '管理员' : m.can_edit ? '可编辑' : '只读'}</span> {!m.admin && !m.disabled && <button disabled={busy} onClick={()=>perform(async()=>{
-      await request('/members/'+m.id,'PATCH',{canEdit:!m.can_edit});await load()
+      await request('/members/'+m.id,'PATCH',{actorId:board.user.id,version:m.access_version,canEdit:!m.can_edit});await load()
     })}>{m.can_edit ? '撤销编辑权' : '授予编辑权'}</button>}
     {board.editorial && !m.disabled && <label>作品权限<select value={m.editorial_role} disabled={busy} onChange={e=>{
-      const role=e.target.value;void perform(async()=>{await request('/members/'+m.id+'/editorial','PATCH',{role});await load()})
+      const role=e.target.value;void perform(async()=>{await request('/members/'+m.id+'/editorial','PATCH',{actorId:board.user.id,version:m.access_version,role});await load()})
     }}><option value="none">无</option><option value="editor">编辑者</option><option value="publisher">发布负责人</option></select></label>}
     {!m.admin && <button disabled={busy} onClick={()=>{
       const action=m.disabled?'恢复':'停用'
       const effect=m.disabled?'成员将可按原权限重新登录。':'所有设备将退出，原任务和档案保留。'
       if(!window.confirm(action+'成员「'+memberName(board.members,m.id)+'」？'+effect))return
       void perform(async()=>{
-        await request('/members/'+m.id+'/status','PATCH',{actorId:board.user.id,disabled:!m.disabled})
+        await request('/members/'+m.id+'/status','PATCH',{actorId:board.user.id,version:m.access_version,disabled:!m.disabled})
         await load()
         setNotice('已'+action+'成员 '+m.name)
       })

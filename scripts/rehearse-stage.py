@@ -75,7 +75,7 @@ def rehearse(temp, cleanup):
     def database_url(name):
         return "postgresql://pilot_app@localhost/" + name + "?" + urlencode({"host": str(temp)})
 
-    for i, suite in enumerate(["products", "workspace", "accounts", "operations", "task-import", "publications", "rate-limit", "pets", "media", "hosted-agent", "feedback"]):
+    for i, suite in enumerate(["console", "products", "workspace", "accounts", "operations", "task-import", "publications", "rate-limit", "pets", "media", "hosted-agent", "feedback"]):
         name = f"suite_{i}"
         run(["createdb", "--owner=pilot_app", name], env)
         run(["node", "--experimental-strip-types", "--test", f"server/{suite}.test.ts"],

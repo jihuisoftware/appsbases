@@ -68,7 +68,7 @@ export function PersonalDesk(){
       <section className="desk-welcome">
         <span className="desk-avatar">{user.symbol}</span>
         <div><small>{user.team} · {user.login}</small><h1>{user.display_name}</h1><p>{user.bio}</p></div>
-        <div className="controls"><button onClick={()=>edit(!editing)}>{editing?'取消编辑':'个人资料'}</button>
+        <div className="controls">{user.admin && <a className="button" href="?view=admin">管理后台</a>}<button onClick={()=>edit(!editing)}>{editing?'取消编辑':'个人资料'}</button>
           <button disabled={busy} onClick={()=>void change('logout',{})}>退出登录</button></div>
       </section>
       {editing && <form key={user.id} className="panel separated" onSubmit={e=>{

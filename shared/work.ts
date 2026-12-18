@@ -2,7 +2,7 @@ export type ProjectGroup={id:string,name:string,archived:boolean}
 export type Note={id:string,content:string,name:string,created_at:string}
 export const priorities=['低','普通','高','紧急'] as const
 export type PersonalDesk={
-  user:{id:string,display_name:string,login:string,bio:string,symbol:string,team:string}
+  user:{id:string,admin:boolean,display_name:string,login:string,bio:string,symbol:string,team:string}
   apps:{slug:string,favorite:boolean,opened_at:string|null}[]
   notices:{id:string,task_id:string,message:string,seen:boolean,created_at:string,title:string}[]
   unread:number
