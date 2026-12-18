@@ -1,0 +1,28 @@
+.site-grid { display:grid; grid-template-columns:minmax(285px,2fr) minmax(0,3fr); gap:22px; align-items:start }
+.site-grid fieldset { display:grid; gap:14px; padding:0; min-width:0; border:0 }
+.site-grid details label,.site-grid details button { margin-top:12px }
+.site-studio summary,.personal-site summary { font-weight:650; cursor:pointer }
+.personal-site { background:#e0f2ed; border-radius:18px; overflow:hidden; margin:14px 0; overflow-wrap:anywhere }
+.personal-site[data-theme="杏桃"] { background:#ffebdf }
+.personal-site[data-theme="夜空"] { background:#1e2d40; color:#fafbff }
+.personal-site[data-theme="夜空"] :is(select,input){color:#1d2830}
+.site-content { padding:clamp(18px,4vw,48px); line-height:1.8 }
+.site-content h2 { font-size:clamp(1.6rem,4vw,3.6rem) }
+.site-content h3 { margin-top:18px }
+.site-content details,.site-content article { border-top:1px solid #74888066; padding:14px 0 }
+.site-content pre,.site-content table{max-width:100%;overflow:auto;display:block}
+.site-avatar { width:80px; height:80px; object-fit:cover; border-radius:50% }
+.site-banner { width:100%; aspect-ratio:4; object-fit:cover }
+.site-album { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:12px }
+.site-album figure { margin:0 }
+.site-album img {width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}
+@media(max-width:800px){.site-grid{grid-template-columns:minmax(0,1fr)}}
+
+.site-link { overflow-wrap:anywhere; line-height:1.8 }
+.site-link:hover { background:#e9f4ef }
+.site-studio .panel,.site-studio label,.site-studio input,.site-studio textarea { min-width:0; overflow-wrap:anywhere }
+.site-grid fieldset {grid-template-columns:minmax(0,1fr)}
+#guest {overflow-wrap:anywhere}
+
+.sites-browse { display:inline-block; margin-left:14px }
+#guest p,#guest form { margin-top:14px }

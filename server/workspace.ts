@@ -42,7 +42,13 @@ async function personal(sql:Sql,user:Account){
   const {rows:pending}=await sql.query(`SELECT id,title,priority,coalesce(due::text,'') AS due FROM tasks
     WHERE assignee=$1 AND team_id=$2 AND stage<>'已完成'
     ORDER BY CASE priority WHEN '紧急' THEN 1 WHEN '高' THEN 2 WHEN '普通' THEN 3 ELSE 4 END,due,created_at LIMIT 8`,params)
-  return {user:profile,apps,notices,unread:total.unread,pending}
+  const {rows:reminders}=await sql.query(`SELECT p.id,p.name,count(*)::int AS due FROM pet_care c
+    JOIN pets p ON c.pet=p.id JOIN accounts a ON p.owner=a.id
+    WHERE c.kind='提醒' AND NOT c.done AND c.day<=(now() AT TIME ZONE 'Asia/Shanghai')::date
+      AND a.team_id=$2 AND NOT a.disabled
+      AND (p.owner=$1 OR EXISTS(SELECT 1 FROM pet_family WHERE pet=p.id AND member=$1))
+    GROUP BY p.id,p.name ORDER BY min(c.day) LIMIT 8`,params)
+  return {user:profile,apps,notices,unread:total.unread,pending,reminders}
 }
 
 export async function workspace(sql:Sql,user:Account,method:string,path:string,body:Body){

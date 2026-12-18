@@ -75,7 +75,7 @@ def rehearse(temp, cleanup):
     def database_url(name):
         return "postgresql://pilot_app@localhost/" + name + "?" + urlencode({"host": str(temp)})
 
-    for i, suite in enumerate(["workspace", "accounts", "operations", "task-import", "publications", "rate-limit", "pets", "media", "hosted-agent", "feedback"]):
+    for i, suite in enumerate(["products", "workspace", "accounts", "operations", "task-import", "publications", "rate-limit", "pets", "media", "hosted-agent", "feedback"]):
         name = f"suite_{i}"
         run(["createdb", "--owner=pilot_app", name], env)
         run(["node", "--experimental-strip-types", "--test", f"server/{suite}.test.ts"],
@@ -284,10 +284,12 @@ http {{
     request(item+"/publish","POST",{"ownerId":actor,"version":1},admin)
     lease = request(item+"/play","POST",{"ownerId":reader_id},reader)[0]["id"]
     play = media_path+"play/"+lease+"/"
-    for name in ["master.m3u8","stream.m3u8","seg-000000.ts","captions.vtt","video.mp4"]:
+    for name in ["master.m3u8","stream.m3u8","low.m3u8","low-000000.ts","poster.jpg","seg-000000.ts","captions.vtt","video.mp4"]:
         data, headers = request(play+name,cookie=reader)
         assert data and headers["Cache-Control"] == "no-store"
         request(play+name,cookie=admin,expected=404)
+    request(item+"/poster",cookie=reader)
+    request(item+"/poster",expected=401)
     part, headers = request(play+"video.mp4",cookie=reader,expected=206,byte_range="bytes=12-51")
     assert part == data[12:52] and headers["Content-Range"]=="bytes 12-51/"+str(len(data))
     assert request(play+"video.mp4","HEAD",cookie=reader)[1]["Content-Length"]==str(len(data))
@@ -319,11 +321,37 @@ http {{
     assert snapshot["pet"]["name"]=="团子一号" and snapshot["entries"][0]["note"]==correction["note"]
     assert snapshot["pet"]["avatar"] == photo
     request(download,cookie=reader,expected=404)
+    # Exercise the browser upload contract over the actual same-origin gateway.
+    boundary = uuid4().hex
+    chunks = []
+    for field, value in [("title","测试上传"), ("source","团队制作")]:
+        chunks.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{field}"\r\n\r\n{value}\r\n'.encode())
+    chunks.append(f'--{boundary}\r\nContent-Disposition: form-data; name="video"; filename="demo.mp4"\r\nContent-Type: video/mp4\r\n\r\n'.encode())
+    chunks.extend([(ROOT/"public/media/wave.mp4").read_bytes(),f"\r\n--{boundary}--\r\n".encode()])
+    upload = Request(origin+media_path+"upload",b"".join(chunks),headers={"Origin":origin,"Cookie":admin,
+                      "X-Owner-ID":actor,"Content-Type":"multipart/form-data; boundary="+boundary})
+    with opener.open(upload,timeout=60) as response:
+        updates = [json.loads(line) for line in response]
+    assert updates[-1]["percent"]==100
+    spare = updates[-1]["asset"]
+    request(media_path+"assets","DELETE",{"ownerId":reader_id,"assetId":spare},reader,403)
+    request(media_path+"assets","DELETE",{"ownerId":actor,"assetId":asset},admin,409)
+    request(media_path+"assets","DELETE",{"ownerId":actor,"assetId":spare},admin)
+    assert not (temp/"state/media"/team/spare).exists()
+    personal_site = {"name":"公开个人主页","bio":"站点介绍","avatar":photo,"banner":"","theme":"薄荷","links":[],"photos":[],"articles":[]}
+    request(pub+"sites/save","POST",{"actorId":reader_id,"draft":personal_site,"handle":"sample-home","version":0},reader)
+    request(pub+"sites/publish","POST",{"actorId":actor,"owner":reader_id,"version":1,"published":None},admin)
+    assert "公开个人主页" in request("/works/@sample-home")[0].decode()
+    care_path = pet_base+"care/"+pet_id
+    request(care_path,"POST",{"actorId":actor,"action":"add","id":str(uuid4()),"kind":"体重","amount":3500,"day":"2025-11-30","note":"复验"},admin)
+    request(care_path,cookie=reader,expected=404)
+    request(media_path+"organize","POST",{"ownerId":reader_id,"item":media_id,"active":True},reader)
     run(["bash", ARCHIVE, "backup", archive], {**env, "PGUSER":"pilot_app","PGDATABASE":"pilot_source"})
     shutil.copytree(temp/"state/media",temp/"recovered-state/media",ignore=shutil.ignore_patterns(".prepare-*"))
     request(item+"/withdraw","POST",{"ownerId":actor,"version":2},admin)
-    for name in ["master.m3u8","stream.m3u8","seg-000000.ts","captions.vtt","video.mp4"]:
+    for name in ["master.m3u8","stream.m3u8","low.m3u8","low-000000.ts","poster.jpg","seg-000000.ts","captions.vtt","video.mp4"]:
         request(play+name,cookie=reader,expected=403)
+    request(item+"/poster",cookie=reader,expected=404)
     assert archive.stat().st_mode & 0o077 == 0
     digest=hashlib.sha256(archive.read_bytes()).digest()
     duplicate=subprocess.run(["bash",ARCHIVE,"backup",archive],env={**env,"PGDATABASE":"pilot_source"},
@@ -345,6 +373,11 @@ http {{
     request(ops+"register","POST",{"name":"旧邀请","login":"unused","password":password,"invite":pending["invite"]},expected=400)
     admin = sign_in("login","pilot")
     reader = sign_in("login","reader")
+    assert request(pub+"sites/sample-home")[0]["live"]==personal_site
+    assert request(care_path,cookie=admin)[0]["items"][0]["amount"]==3500
+    request(care_path,cookie=reader,expected=404)
+    assert request(media_path,cookie=reader)[0]["items"][0]["favorite"]
+    assert request(item+"/poster",cookie=reader)[1].get_content_type()=="image/jpeg"
     assert request(feedback+"inbox",cookie=admin)[0]["items"][0]["message"] == visitor["message"]
     request(feedback+"inbox/"+receipt["id"],"PATCH",{"actorId":actor,"resolved":True},admin)
     assert not request(feedback+"inbox",cookie=admin)[0]["items"]
@@ -462,7 +495,7 @@ http {{
 if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("验收脚本需要启用 Python 断言")
-    for command in ["node","initdb","pg_ctl","createdb","createuser","pg_dump","pg_restore","psql","openssl","nginx","ffmpeg","ffprobe"]:
+    for command in ["node","initdb","pg_ctl","createdb","createuser","pg_dump","pg_restore","psql","openssl","nginx"]:
         if not shutil.which(command):
             raise SystemExit(f"PATH 缺少 {command}")
     if not (ROOT/"dist/index.html").is_file():

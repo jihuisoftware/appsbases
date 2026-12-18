@@ -1,0 +1,17 @@
+.pet-life { max-width:1040px; margin:auto; overflow-wrap:anywhere }
+.care-banner,.life-row { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px }
+.care-banner { margin-block:18px; padding:clamp(18px,4vw,40px); background:#194938; color:white; border-radius:20px }
+.care-banner strong { display:block; font-size:1.5rem }
+.care-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px }
+.pet-life .panel { margin-top:16px; border-radius:14px }
+.pet-life .badge { background:#d8ecda; border-radius:25px; padding:7px 12px }
+.pet-life summary { cursor:pointer; font-weight:650 }
+.pet-life p { line-height:1.7; margin:8px 0; white-space:pre-wrap }
+.pet-life form,.life-row,.pet-publication { padding-block:14px; margin-top:12px; border-top:1px solid var(--line) }
+.care-album { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px }
+.care-album figure { margin:12px 0 }
+.care-album img,.pet-publication img { width:100%; max-width:520px; max-height:460px; object-fit:contain; border-radius:12px }
+.pet-life label,.pet-life input { min-width:0 }
+@media(max-width:680px){.care-grid{grid-template-columns:minmax(0,1fr)}.pet-life :is(button,select,input){min-height:44px}}
+
+@media(max-width:540px){.care-banner { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }.paw-app nav[aria-label="档案范围"] {display:grid;grid-template-columns:1fr 1fr}}

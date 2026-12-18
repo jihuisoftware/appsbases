@@ -6,6 +6,7 @@ export type PersonalDesk={
   apps:{slug:string,favorite:boolean,opened_at:string|null}[]
   notices:{id:string,task_id:string,message:string,seen:boolean,created_at:string,title:string}[]
   unread:number
+  reminders:{id:string,name:string,due:number}[]
   pending:{id:string,title:string,priority:string,due:string}[]
 }
 export type Resource={id:string,kind:'agent'|'document',name:string,content:string,version:number}

@@ -89,7 +89,9 @@ export function PersonalDesk(){
       {!!recent.length && <nav className="desk-recent" aria-label="最近使用">最近使用 {recent.map(slug=><a key={slug} className="text-link" href={appLink(slug)}>{projects.find(p=>p.slug===slug)?.label}</a>)}</nav>}
       <div className="desk-panels">
         <section className="panel"><div className="section-row"><h2>我的待办</h2><a className="text-link" href={team}>全部任务 ↗</a></div>
-          {!data.pending.length && <p>暂时没有待办任务。</p>}
+          {data.reminders?.map(p=><a className="desk-line" key={p.id} href={'./apps/pet-street/?view=care&pet='+p.id}>
+            <strong>{p.name} · 照护提醒</strong><small>{p.due} 项已到期</small></a>)}
+          {!data.pending.length && !data.reminders?.length && <p>暂时没有待办任务。</p>}
           {data.pending.map(t=><a className="desk-line" key={t.id} href={taskLink(t.id)}><strong>{t.title}</strong><small>{t.priority} · {t.due||'未设截止日'}</small></a>)}
         </section>
         <section className="panel"><div className="section-row"><h2>消息中心 · {data.unread} 未读</h2>

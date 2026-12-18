@@ -54,6 +54,14 @@ test('点播访问范围、上下架、授权续期、设备接力和倒退进�
   await call(admin,'POST',item+'/publish',{version:1})
   await reject(call(other,'POST',item+'/play'),403)
   await reject(call(foreign,'POST',item+'/play'),404)
+  const listId=(await call(member,'POST','/lists',{title:'个人片单'}) as {id:string}).id
+  await reject(call(other,'POST','/organize',{item:id,active:true,list:listId}),404)
+  await call(member,'POST','/organize',{item:id,active:true,list:listId})
+  await call(member,'POST','/organize',{item:id,active:true})
+  const personal=await call(member,'GET','/') as MediaDesk
+  assert.deepEqual(personal.items[0].lists,[listId])
+  assert.equal(personal.items[0].favorite,true)
+  assert.equal((await call(admin,'GET','/') as MediaDesk).items[0].favorite,false)
   const first=await call(member,'POST',item+'/play') as Playback
   const save=(lease:string,sequence:number,position:number)=>call(member,'PUT','/leases/'+lease+'/progress',{sequence,position})
   await save(first.id,1,38)

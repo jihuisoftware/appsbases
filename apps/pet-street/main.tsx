@@ -1,3 +1,4 @@
+import {Care,Square} from './Life'
 import { useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useSaved } from '../../shared/storage'
@@ -74,10 +75,13 @@ function LocalPets() {
   </>
 }
 function PetStreet() {
-  const account=new URLSearchParams(location.search).get('view')==='private'
+  const view=new URLSearchParams(location.search).get('view')||'local'
+  const account=view==='private'
   return <Workspace slug="pet-street"><nav className="controls" aria-label="档案范围">
-    <a className="button" aria-current={account?undefined:'page'} href="?view=local">本机记录</a>
+    <a className="button" aria-current={view==='local'?'page':undefined} href="?view=local">本机记录</a>
     <a className="button" aria-current={account?'page':undefined} href="?view=private">私人账号档案</a>
-  </nav>{account?<PrivatePets/>:<LocalPets/>}</Workspace>
+    <a className="button" aria-current={view==='care'?'page':undefined} href="?view=care">照护中心</a>
+    <a className="button" aria-current={view==='square'?'page':undefined} href="?view=square">动态广场</a>
+  </nav>{view==='care'?<Care/>:view==='square'?<Square/>:account?<PrivatePets/>:<LocalPets/>}</Workspace>
 }
 createRoot(document.getElementById('root')!).render(<PetStreet/>)

@@ -19,11 +19,11 @@ function encode(canvas:HTMLCanvasElement,quality:number):Promise<Blob>{
   })
 }
 
-export async function preparePhoto(file:File,avatar:boolean){
+export async function preparePhoto(file:File,avatar:boolean,redraw=false){
   if(!file.size || file.size>fileLimit || !['image/png','image/jpeg'].includes(file.type)){
     throw Error('请选择 12 MiB 以内的 PNG 或 JPEG 图片')
   }
-  if(file.size<=uploadLimit)return {url:await dataUrl(file),compressed:false}
+  if(!redraw && file.size<=uploadLimit)return {url:await dataUrl(file),compressed:false}
   if(!window.createImageBitmap)throw Error('此浏览器无法压缩照片，请选择 256 KiB 以内的图片')
   const bitmap=await window.createImageBitmap(file).catch(()=>{throw Error('无法读取照片，请检查文件格式')})
   try{

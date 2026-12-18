@@ -1,0 +1,19 @@
+.library { overflow-wrap:anywhere; padding-bottom:20px }
+.library .storage { background:#1e324b; color:white; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:20px 24px; border-radius:16px; margin:18px 0 }
+.library progress { width:100%; display:block; accent-color:#68b6eb; margin-top:6px }
+.library summary { cursor:pointer; font-weight:650; padding:6px 0 }
+.library .media-upload form { margin:16px 0; max-width:660px }
+.library .editor,.library .screening { margin-top:18px }
+.library .list-builder { display:flex; flex-wrap:wrap; margin:18px 0; gap:10px }
+.library .media-entry { display:flex; gap:20px; align-items:start; margin-bottom:18px }
+.library .media-entry>div { flex:1; min-width:0 }
+.media-entry h3,.media-entry .controls { margin:10px 0 }
+.media-entry img { width:clamp(150px,25%,340px); border-radius:12px; aspect-ratio:16/9; object-fit:cover; background:#192b43 }
+.media-entry small { color:#42566c }
+.library label { min-width:0;max-width:100% }
+.media-entry p { line-height:1.65 }
+@media(max-width:640px){
+  .library .media-entry { flex-direction:column }
+  .media-entry img { width:100% }
+  .library :is(input,button,select) { min-height:44px }
+}

@@ -13,7 +13,7 @@ test('公开页面首个响应包含产品与真实入口，React 接管后可�
   const {ProductPage}=await vite.ssrLoadModule('/shared/ProductPage.tsx')
   const routes=[{slug:'',views:[]},
     {slug:'orange-agent',views:['','account','hosted']},{slug:'orange-streaming',views:['','library']},
-    {slug:'operation-agent',views:['','team']},{slug:'homepage',views:['','local']},{slug:'pet-street',views:['','private']}]
+    {slug:'operation-agent',views:['','team']},{slug:'homepage',views:['','local','people','studio']},{slug:'pet-street',views:['','private','care','square']}]
   const publicWork={id:'one',title:'公开作品一',summary:'作品摘要'}
   let published=[publicWork],unavailable=false
   let reads=0

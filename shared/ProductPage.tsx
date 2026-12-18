@@ -15,16 +15,20 @@ const guides:Record<Project['slug'],Guide>={
     {label:'托管对话',view:'hosted',detail:'受邀成员使用管理员启用的服务器模型。发送前可选择带入的本机问答。'}]},
   'orange-streaming':{headline:'播放本机片源或团队片目',entries:[
     {label:'样片与本机播放',view:'',detail:'播放 MP4 或 HLS，收藏的片源地址保存在当前浏览器。'},
-    {label:'团队媒体库',view:'library',detail:'登录后观看已获授权的片目，同一账号可以跨设备续播。'}]},
+    {label:'团队媒体库',view:'library',detail:'登录后收藏授权片目、建立播放列表并跨设备续播。管理员可上传视频和字幕。'}]},
   'operation-agent':{headline:'从任务状态生成运营简报',entries:[
     {label:'本机看板',view:'',detail:'直接创建任务、更新状态并生成简报，数据留在当前浏览器。'},
     {label:'团队工作区',view:'team',detail:'受邀成员按权限指派任务、查看变更历史，共享团队简报。'}]},
   'homepage':{headline:'浏览作品与作者介绍',entries:[
     {label:'公开作品',view:'',detail:'访问已发布版本。获授权的编辑者和发布负责人可从主页打开作品发布工作台。'},
-    {label:'我的本机简介',view:'local',detail:'在当前浏览器编辑个人介绍，发布前可在本机保存和查看。'}]},
+    {label:'我的本机简介',view:'local',detail:'在当前浏览器编辑个人介绍，发布前可在本机保存和查看。'},
+    {label:'浏览公开站点',view:'people',detail:'按姓名、地址或介绍查找个人站点，阅读文章和浏览相册。'},
+    {label:'我的个人站点',view:'studio',detail:'受邀成员可设置个人地址和主题，保存草稿后由本团队的发布负责人审核。'}]},
   'pet-street':{headline:'按宠物查看每天的照护记录',entries:[
     {label:'本机记录',view:'',detail:'为宠物建档，记录喂食、散步和玩耍。本机记录保存在当前浏览器。'},
-    {label:'私人账号档案',view:'private',detail:'受邀成员可选择导入本机档案，保存照片并跨设备查看自己的宠物时间线。'}]}
+    {label:'私人账号档案',view:'private',detail:'受邀成员可选择导入本机档案，保存照片并跨设备查看自己的宠物时间线。'},
+    {label:'照护中心',view:'care',detail:'登记体重、消费和提醒，授权家人共同维护照护账本。'},
+    {label:'动态广场',view:'square',detail:'浏览主人主动公开的宠物主页，登录后可关注和评论。'}]}
 }
 
 function QueryExample(){

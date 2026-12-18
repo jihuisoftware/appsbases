@@ -1,3 +1,6 @@
+import {upload} from './uploads.ts'
+import {petLife} from './pet-life.ts'
+import {sites,sitePage} from './sites.ts'
 import {generateDue} from './briefs.ts'
 import { createServer } from 'node:http'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -9,7 +12,7 @@ import { publications } from './publications.ts'
 import {workPage} from './work-page.ts'
 import { feedback } from './feedback.ts'
 import {pets,PetConflict} from './pets.ts'
-import {media,deliverMedia} from './media.ts'
+import {media,deliverMedia,poster} from './media.ts'
 import {agentArchive} from './agent-archive.ts'
 import {hostedConfig,hostedService} from './hosted-agent.ts'
 import {api,TaskConflict} from './api.ts'
@@ -90,6 +93,11 @@ const server = createServer(async (req,res) => {
       }
     }
     if(pathname.startsWith('/works/') && (method==='GET' || method==='HEAD')){
+      if(/^\/works\/@[a-z0-9-]{3,32}$/.test(pathname)){
+        const origin=origins.find(o=>new URL(o).host===req.headers.host)??origins[0]
+        await sitePage(db,pathname.slice(8),homepagePath,origin,res,method==='HEAD',url.searchParams.has('refresh'))
+        return
+      }
       await workPage(db,pathname.slice('/works/'.length),req,res,origins,homepagePath)
       return
     }
@@ -108,6 +116,10 @@ const server = createServer(async (req,res) => {
     const agentRoute = pathname.startsWith('/api/agent/')
     requireValue(feedbackRoute || agentRoute || mediaRoute || petRoute || publishing || pathname.startsWith('/api/operations/'),404,'接口不存在')
     const path = pathname.slice(pathname.indexOf('/',5))
+    if(mediaRoute && /^\/items\/[a-f0-9-]+\/poster$/.test(path) && (method==='GET'||method==='HEAD')){
+      await poster(db,mediaRoot,path,req,res)
+      return
+    }
     if(mediaRoute && path.startsWith('/play/') && (method==='GET' || method==='HEAD')){
       res.setHeader('X-Accel-Buffering','no')
       await deliverMedia(db,mediaRoot,path,req,res)
@@ -116,13 +128,17 @@ const server = createServer(async (req,res) => {
     let body: Record<string,unknown> = {}
     if (method !== 'GET') {
       requireValue(origins.includes(req.headers.origin ?? ''),403,'来源未授权')
+      if(mediaRoute && path==='/upload' && method==='POST'){
+        await upload(db,state,req,res)
+        return
+      }
       requireValue(req.headers['content-type']?.split(';')[0] === 'application/json',415,'需要 JSON')
       const parts: Buffer[] = []
       let size = 0
       for await (const chunk of req) {
         size += chunk.length
-        const largeRequest=publishing || (agentRoute && (path==='/topics' || path==='/hosted/resources' || path.endsWith('/runs'))) || (petRoute && (path.endsWith('/photo') || method==='PATCH'))
-        requireValue(size <= (largeRequest ? 420000 : 16384),413,'内容过大')
+        const largeRequest=publishing || (mediaRoute && path.endsWith('/subtitles')) || (agentRoute && (path==='/topics' || path==='/hosted/resources' || path.endsWith('/runs'))) || (petRoute && (path.endsWith('/photo') || path==='/square' || method==='PATCH'))
+        requireValue(size <= (publishing && path==='/sites/save'?6291456:largeRequest ? 420000 : 16384),413,'内容过大')
         parts.push(chunk)
       }
       try { body = JSON.parse(Buffer.concat(parts).toString() || '{}') }
@@ -146,6 +162,14 @@ const server = createServer(async (req,res) => {
     if(mediaRoute){
       const result=await media(db,mediaRoot,method,path,body,req.headers.cookie ?? '')
       res.end(JSON.stringify(result))
+      return
+    }
+    if(publishing && path.startsWith('/sites/')){
+      res.end(JSON.stringify(await sites(db,method,path,method==='GET'?Object.fromEntries(url.searchParams):body,req.headers.cookie??'')))
+      return
+    }
+    if(petRoute && (path==='/care' || path.startsWith('/care/') || path==='/square')){
+      res.end(JSON.stringify(await petLife(db,method,path,method==='GET'?Object.fromEntries(url.searchParams):body,req.headers.cookie??'')))
       return
     }
     if (publishing || petRoute) {

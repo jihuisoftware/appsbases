@@ -2,7 +2,7 @@ import {useEffect,useRef,useState,type ReactNode} from 'react'
 import {apiRequest,ApiError,uploadJson} from '../../shared/api'
 import {activities,localInput,species,type PetEntry,type PetProfile} from '../../shared/pets'
 import type {Run} from './Timeline'
-import {preparePhoto} from './preparePhoto'
+import {preparePhoto} from '../../shared/preparePhoto'
 import './pets.css'
 
 type EditProps={

@@ -117,6 +117,7 @@ export function PrivatePets() {
   return <section><div className="toolbar"><div><h2>{desk.user.name}的私人档案</h2><p>使用此账号可在其他设备继续记录。</p></div>
     <div className="controls"><button disabled={busy} onClick={()=>void run(async()=>{await load();if (!dirty.current)setRevision(n=>n+1)})}>刷新档案</button>
       <button disabled={busy} onClick={()=>{if(leaveDraft())void run(async()=>{await apiRequest('/api/operations/logout','POST',{});reset()})}}>退出登录</button></div></div>
+    {pet && <a className="text-link" href={'?view=care&pet='+pet.id}>打开照护中心 · {pet.name} ↗</a>}
     {error && <p role="alert">{error}</p>}
     <div className="split agent-layout"><aside className="panel"><div className="section-row"><h3>宠物档案</h3>
       {desk.pets.length>0 && <button disabled={busy} onClick={()=>setAdding(!adding)}>{adding?'取消建档':'添加宠物'}</button>}</div>
