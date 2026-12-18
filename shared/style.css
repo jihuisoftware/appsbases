@@ -1,0 +1,99 @@
+:root {
+  font-family: "Inter", "Helvetica Neue", Arial, "PingFang SC", sans-serif;
+  color: #171916;
+  background: #f8f8f5;
+  --orange: #ff602b;
+  --line: #cfcec8;
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, p { margin: 0 }
+a { color: inherit; text-decoration: none }
+a:focus-visible { outline: 3px solid #194ca8; outline-offset: 4px }
+.page { max-width: 1480px; margin: auto; padding: 0 clamp(16px, 4.7vw, 76px) }
+header, nav, .brand, .mark, .section-head, .roadmap { display: flex; align-items: center }
+header { min-height: 76px; justify-content: space-between; gap: 16px }
+header a:hover, .card:hover h3 { text-decoration: underline; text-underline-offset: 4px }
+.brand { font-size: 1.25rem; font-weight: 850; letter-spacing: -.065em }
+.domain { font-weight: 450 }
+.mark { height: 21px; gap: 2px; margin-right: 9px; transform: skew(-14deg) }
+.mark i { width: 6px; height: 100%; background: var(--orange) }
+nav { gap: clamp(12px, 3vw, 38px); font-size: .9rem }
+.hero { background: var(--orange); padding: clamp(26px, 3.3vw, 54px); display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; overflow: hidden }
+.hero-label, .section-head span, .project-label, .roadmap span { font: 500 .85rem/1.4 "IBM Plex Mono", Consolas, monospace }
+.hero-label { letter-spacing: .12em; margin-bottom: 22px }
+.hero h1 { font-size: clamp(4.1rem, 7.7vw, 8.2rem); line-height: .83; letter-spacing: -.075em; font-weight: 730 }
+.hero em { font-family: "Instrument Serif", Georgia, serif; font-weight: 400 }
+.hero-sub { margin-top: 26px; line-height: 1.6 }
+.hero-art { width: min(84%, 330px); aspect-ratio: 1; position: relative; justify-self: center }
+.hero-art i { position: absolute; inset: 0 38%; border: 4px solid #171916; border-radius: 50% }
+section[id] { scroll-margin-top: 18px }
+.section-head { justify-content: space-between; margin: clamp(32px, 4vw, 60px) 0 18px }
+h2 { font-size: clamp(1.25rem, 1.8vw, 1.65rem); letter-spacing: -.04em }
+.section-head span, .caption p, footer { color: #555951 }
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(12px, 1.6vw, 26px) }
+.card-image, .project-image { display: grid; place-items: center; overflow: hidden; container-type: inline-size }
+.card-image { aspect-ratio: 1.75 }
+.orbit-surface { background: #242725; color: #ff733e }
+.wave-surface { background: #cedcef; color: #334b86 }
+.tiles-surface { background: #dbdc72; color: #434e29 }
+.steps-surface { background: #dccfe8; color: #674684 }
+.art { width: 43cqw; height: 43cqw; position: relative; transition: scale .2s ease-out }
+.card:hover .art { scale: 1.05 }
+.art i { position: absolute; display: block }
+.orbit { transform: rotate(-28deg) }
+.orbit i { inset: calc(var(--i) * 4.5%) 0; border: 1.25cqw solid currentColor; border-radius: 50% }
+.wave { display: flex; justify-content: center; align-items: center; gap: 1cqw; width: 68cqw }
+.wave i { position: static; background:currentColor; border-radius: 6px; width: 2.3cqw; height: calc(6cqw + 28cqw * abs(sin(var(--i) * 19deg))); transform: skewY(-15deg) }
+.tiles { transform: rotate(-25deg) skew(8deg); display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.8cqw; width: 36cqw; height: 36cqw }
+.tiles i { position: static; background: currentColor; box-shadow: -.8cqw .8cqw 0 #91964f }
+.steps { transform: rotate(-12deg) }
+.steps i { width: 25cqw; height: 21cqw; border: 1cqw solid currentColor; border-radius: 50% 50% 0 0; top: calc(var(--i) * 2.6cqw + 1cqw); left: calc(var(--i) * 1.9cqw); background: #dccfe8 }
+.caption { padding: 14px 0 18px; border-bottom: 1px solid var(--line) }
+.caption h3 { font-size: clamp(1rem, 1.5vw, 1.5rem); letter-spacing: -.045em; overflow-wrap: anywhere }
+.card { display:flex; flex-direction:column; min-width:0 }
+.caption { display:flex; flex-direction:column; flex:1 }
+.caption p { margin-top:8px; font-size:1rem; line-height:1.55 }
+.caption small { display:block; font-size:.875rem; line-height:1.5; color:#575d52; margin:8px 0 16px }
+.card-action { margin-top:auto; font-weight:650; text-decoration:underline; text-underline-offset:4px }
+.company-section { display:grid; grid-template-columns: minmax(185px,1fr) 2fr; gap:24px; margin-top:48px; padding:28px 0; border-top:1px solid var(--line) }
+.company-section p { line-height:1.7; max-width:48em }
+.company-section a { display:inline-block; margin-top:12px }
+@media(max-width:600px){.company-section {grid-template-columns:1fr;gap:12px}}
+@media(max-width:420px){header:has(nav){flex-wrap:wrap;padding-block:12px;gap:10px}}
+.roadmap { margin: 48px 0 28px; gap: 24px; border-block: 1px solid var(--line); padding: 22px 0 }
+.roadmap p { margin-left: auto; font-weight: 650; letter-spacing: -.035em }
+footer { padding: 0 0 26px; font-size: .85rem }
+.project-home { margin-bottom: 48px }
+.project-image { height: clamp(160px, 32vw, 350px); container-type: size }
+.project-image .art { width: min(210px, 40%); height: min(210px, 80%); container-type: inline-size }
+.project-image .wave { width: min(360px, 65%) }
+.project-home h1 { margin: 8px 0 18px; font-size: clamp(2.1rem, 7.7vw, 8rem); letter-spacing: -.065em; line-height: 1.05; overflow-wrap: anywhere }
+.project-label { margin-top: 32px }
+.intro { line-height: 1.7 }
+@media (max-width: 760px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px }
+  .hero { grid-template-columns: 1.2fr 1fr }
+  .hero-art { width: 100% }
+  .hero-art i { border-width: 2px }
+  .hero-sub { font-size: .95rem }
+}
+@media (max-width: 480px) {
+  header { min-height: 62px }
+  .brand { font-size: 1.05rem }
+  nav { font-size: .875rem }
+  .hero { position: relative; display: block; padding: 24px 18px }
+  .hero > div:first-child { position: relative; z-index: 1 }
+  .hero-art { position: absolute; width: 35%; right: 4%; top: 22% }
+  .hero h1 { font-size: 3.8rem }
+  .roadmap { gap: 12px }
+}
+@media (prefers-reduced-motion: reduce) { .art { transition: none } }
+.paw-surface { background:#badecc; color:#26583f }
+.paw { transform:rotate(-15deg); color:#26583f }
+.paw::after { content:""; position:absolute; inset:45% 18% 8%; background:currentColor; border-radius:60% 60% 42% 42% / 90% 90% 44% 44% }
+.paw i { width:18%; height:30%; background:currentColor; border-radius:50% }
+.paw i:nth-child(1) { left:4%; top:29%; transform:rotate(-22deg) }
+.paw i:nth-child(2) { left:27%; top:6%; transform:rotate(-8deg) }
+.paw i:nth-child(3) { right:27%; top:6%; transform:rotate(8deg) }
+.paw i:nth-child(4) { right:4%; top:29%; transform:rotate(22deg) }
+@media (min-width:1150px) { .cards { grid-template-columns:repeat(5,minmax(0,1fr)) } }

@@ -1,0 +1,23 @@
+.task-dialog { width:min(36rem,94vw); max-height:90dvh; overflow:auto; border:1px solid var(--line); border-radius:10px; padding:clamp(16px,3vw,28px); color:inherit }
+.task-dialog::backdrop { background:rgb(16 23 20 / 42%) }
+.task-dialog fieldset { border:none; margin:0; padding:0; min-width:0; display:grid; gap:14px }
+.task-conflict { padding:1rem; border-left:4px solid #aa7530; background:#fff6e4; overflow-wrap:anywhere; line-height:1.65 }
+.task-conflict>div { margin-block:12px }
+.task-filters { display:flex; align-items:end; flex-wrap:wrap; gap:12px; margin:18px 0 }
+.task-filters label,.task-filters select { min-width:0; max-width:100% }
+.task-filters label:first-child { flex:1 1 15rem }
+.task-history { margin-bottom:1rem; overflow-wrap:anywhere }
+.task-history ol { padding-left:1.25rem }
+.task-history li { margin-top:12px; line-height:1.6 }
+.task-history time { display:block; color:#54594c; font-size:.9rem }
+.team-board .task { overflow-wrap:anywhere }
+.team-board .task[draggable=true] { cursor:grab }
+.team-board .lane.drag-over { outline:3px dashed #657019; outline-offset:-4px }
+.team-board .report textarea { display:block; width:100% }
+@media (max-width:780px) {
+  .team-board .board { grid-template-columns:1fr }
+  .team-board .lane { min-height:0 }
+  .team-board .task-filters label { flex:1 1 9rem }
+  .team-board .task-filters label:first-child { flex-basis:100% }
+  .team-board :is(button,select,input) { min-height:44px }
+}

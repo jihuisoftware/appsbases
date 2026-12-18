@@ -1,0 +1,14 @@
+.public-story,.story-copy { max-width:52rem; margin-inline:auto; overflow-wrap:anywhere }
+.story-copy { line-height:1.8; padding-block:1.5rem }
+.story-copy h2 { font-size:clamp(1.7rem,4vw,2.7rem); line-height:1.25; margin:.35em 0 }
+.story-copy figure { margin:1.5rem 0 }
+.story-copy figure .work-cover { object-fit:contain; max-height:65vh; height:auto; background:#f3eef8 }
+.story-copy figcaption,.publication-filter span { font-size:.9rem; color:#5b5364 }
+.publication-filter,.published-card h3 { margin-block:.75rem }
+.published-card,.preview-address,.confirmation { overflow-wrap:anywhere }
+.published-card p { line-height:1.6 }
+.confirmation { border-left:4px solid #9170a6; background:#f3eef8; padding:1rem; line-height:1.7 }
+.confirmation .controls { margin-top:.75rem }
+.publication-events { margin-block:1rem; line-height:1.75 }
+.draft-fields { display:grid; gap:14px; min-width:0; border:0; margin:0; padding:0 }
+.preview-mobile .story-copy { max-width:24rem; border:1px solid var(--line); padding:1rem; margin-block:1rem }

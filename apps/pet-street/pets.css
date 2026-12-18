@@ -1,0 +1,16 @@
+.pet-dialog { color:inherit; border:1px solid var(--line); border-radius:12px; width:min(35rem,94vw); max-height:90dvh; overflow:auto; padding:clamp(16px,3vw,28px); overflow-wrap:anywhere }
+.pet-dialog::backdrop { background:rgb(13 31 22 / 42%) }
+.pet-dialog > p { margin:8px 0 18px; color:#4e5c54 }
+.pet-dialog .work-cover { max-height:30vh; object-fit:contain; background:var(--tint); margin:0 }
+.pet-choice { display:flex; gap:10px; align-items:center }
+.pet-avatar { width:44px; height:44px; object-fit:cover; border-radius:50%; flex:none }
+.image-field { display:grid; gap:10px; min-width:0 }
+.pet-conflict { display:grid; gap:8px; padding:14px; border-left:3px solid #39734c; background:var(--tint) }
+.pet-conflict p { white-space:pre-wrap }
+.pet-log .section-row { margin-top:10px }
+.pet-log .section-row small { margin:0; flex:1 1 12rem }
+.pet-log .work-cover { object-fit:contain; background:#eef4ef; max-height:20rem }
+@media (max-width:610px){
+  .paw-app :is(button,select,input:not([type=checkbox])) { min-height:44px }
+  .pet-dialog .form-grid { grid-template-columns:minmax(0,1fr) }
+}

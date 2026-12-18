@@ -1,0 +1,33 @@
+{
+  "name": "appsbases",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && tsc -p server/tsconfig.json && vite build",
+    "preview": "vite preview",
+    "api": "node --experimental-strip-types server/start.ts",
+    "test:operations": "node --experimental-strip-types --test server/operations.test.ts",
+    "test:stage": "npm run build && python3 scripts/rehearse-stage.py",
+    "test:ui": "node scripts/hosted-chat.test.mjs && node scripts/directory.test.mjs && node --experimental-strip-types scripts/team-board.test.mjs && node --experimental-strip-types scripts/private-pets.test.mjs",
+    "test": "node --experimental-strip-types --test server/*.test.ts && npm run test:ui"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "pg": "^8.23.1",
+    "react": "19.2.7",
+    "react-dom": "19.2.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/pg": "^8.23.1",
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "jsdom": "29.1.1",
+    "typescript": "6.0.3",
+    "vite": "8.1.0"
+  },
+  "workspaces": [
+    "apps/*"
+  ]
+}

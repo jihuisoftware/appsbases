@@ -1,0 +1,20 @@
+.topic-toggle { display:none }
+.agent-location,.message small { color:#545a51; font-size:.85rem }
+.message small { display:block; margin-top:.4rem }
+.message time { color:#545a51; font-size:.78rem }
+.reply-body { overflow-wrap:anywhere }
+.reply-body p { white-space:normal }
+.reply-body pre { max-width:100%; overflow:auto; padding:.75rem; background:#fff; border-radius:4px }
+.reply-body ul,.reply-body ol { padding-inline-start:1.5rem }
+.reply-body a { text-decoration:underline }
+.agent-retry { margin:12px 0 }
+.agent-retry summary { cursor:pointer }
+.agent-retry p { overflow-wrap:anywhere; white-space:pre-wrap }
+@media (max-width:800px) {
+  .topic-toggle { display:block; justify-self:start }
+  .topic-list:not(.expanded) { display:none }
+}
+.agent-nav { margin-bottom:16px }
+.context-text { white-space:pre-wrap; overflow-wrap:anywhere }
+.hosted-transcript { overflow-anchor:none }
+.hosted-topics .items { max-height:48vh; overflow-y:auto }
