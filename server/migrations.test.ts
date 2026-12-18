@@ -22,7 +22,7 @@ test('旧库升级中断后可重试，重复执行保留任务、成员与发�
   assert.deepEqual((await db.query("SELECT to_regclass('schema_migrations') AS ledger")).rows,[{ledger:null}])
   await upgrade()
   await upgrade()
-  assert.equal((await db.query('SELECT version FROM schema_migrations')).rows.length,3)
+  assert.equal((await db.query('SELECT version FROM schema_migrations')).rows.length,4)
   assert.deepEqual((await db.query(`SELECT a.team_id,a.disabled,t.version,w.published,w.draft
     FROM accounts a JOIN tasks t ON a.id=t.assignee JOIN works w ON w.author=a.id`)).rows,
     [{team_id:team,disabled:false,version:7,published:2,draft:3}])

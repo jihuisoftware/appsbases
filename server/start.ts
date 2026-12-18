@@ -1,3 +1,4 @@
+import {generateDue} from './briefs.ts'
 import { createServer } from 'node:http'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
@@ -53,6 +54,16 @@ const trustProxy = process.env.APPSBASES_TRUST_PROXY === '1'
 const sweep = setInterval(() => {
   void db.transaction(cleanupExpired).catch(() => console.error('过期数据清理失败'))
 }, 10 * 60_000).unref()
+
+let generating=false
+async function schedule(){
+  if(generating)return
+  generating=true
+  try{await generateDue(db)}catch{console.error('自动报告生成失败，将在下一次检查重试')}
+  finally{generating=false}
+}
+const reportTimer=setInterval(schedule,60000).unref()
+void schedule()
 
 const metrics=process.env.APPSBASES_PILOT_METRICS==='1'
 const release=process.env.APPSBASES_RELEASE||'local'
@@ -110,7 +121,7 @@ const server = createServer(async (req,res) => {
       let size = 0
       for await (const chunk of req) {
         size += chunk.length
-        const largeRequest=publishing || (agentRoute && (path==='/topics' || path.endsWith('/runs'))) || (petRoute && (path.endsWith('/photo') || method==='PATCH'))
+        const largeRequest=publishing || (agentRoute && (path==='/topics' || path==='/hosted/resources' || path.endsWith('/runs'))) || (petRoute && (path.endsWith('/photo') || method==='PATCH'))
         requireValue(size <= (largeRequest ? 420000 : 16384),413,'内容过大')
         parts.push(chunk)
       }
@@ -174,6 +185,6 @@ server.listen(port,'127.0.0.1',() => {
   const address=server.address()
   if (address && typeof address==='object') console.log('APPSBASES API http://127.0.0.1:'+address.port)
 })
-function stop() { clearInterval(sweep); server.close(() => { void hosted.close().finally(()=>db.close()) }) }
+function stop() { clearInterval(reportTimer);clearInterval(sweep); server.close(() => { void hosted.close().finally(()=>db.close()) }) }
 process.once('SIGTERM',stop)
 process.once('SIGINT',stop)

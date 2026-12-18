@@ -1,0 +1,27 @@
+.desk-login,.desk-welcome { display:grid; align-items:center; gap:24px; border-radius:22px; padding:clamp(20px,4vw,60px); background:#1c2926; color:#fff }
+.desk-login { grid-template-columns:1fr minmax(280px,430px); min-height:480px }
+.desk-login .panel,.desk-welcome .controls { color:#17251f }
+.desk-login .eyebrow,.desk-welcome small { color:#ff9961 }
+.desk-login h1 { font-size:clamp(2.2rem,5vw,5rem); margin:12px 0 }
+.desk-welcome { grid-template-columns:auto 1fr auto; overflow-wrap:anywhere }
+.desk-welcome h1 { margin:6px 0 }
+.desk-avatar { display:grid; place-items:center; width:72px; aspect-ratio:1; background:#ff8758; border-radius:24px; font-size:2rem; overflow:hidden; color:#17251f }
+.desk-apps,.desk-panels { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:16px }
+.desk-app { background:white; border:1px solid var(--line); border-radius:14px; overflow:hidden; position:relative }
+.desk-app strong { display:block; padding:17px 46px 17px 14px }
+.desk-app button { position:absolute; bottom:8px; right:6px; border:none!important; font-size:1.2rem!important; padding:6px 10px!important }
+.desk-app a:hover { text-decoration:underline }
+.desk-recent { gap:18px; flex-wrap:wrap; padding-top:22px }
+.desk-panels { grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:28px }
+.desk-panels .panel { border-radius:16px }
+.desk-panels p { color:#626761; margin-top:18px }
+.desk-line { display:flex; align-items:center; justify-content:space-between; border-top:1px solid #deded7; margin-top:14px; padding-top:14px; gap:14px; overflow-wrap:anywhere }
+.desk-line small { color:#59695e; font-size:.83rem }
+.desk-line button { flex:none }
+.desk-line a:hover,a.desk-line:hover { color:#a03915 }
+@media(max-width:840px){
+  .desk-apps { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+  .desk-welcome { grid-template-columns:auto 1fr }
+  .desk-welcome .controls { grid-column:1/-1 }
+  .desk-panels,.desk-login { grid-template-columns:1fr }
+}

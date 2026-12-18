@@ -1,9 +1,9 @@
 export const stages = ['待处理', '进行中', '已完成'] as const
 export type Stage = typeof stages[number]
 export type BoardTask = { id: string; title: string; owner: string; due: string; stage: Stage }
-export type TaskSnapshot=Omit<BoardTask,'id'> & {assignee:string}
+export type TaskSnapshot=Omit<BoardTask,'id'> & {assignee:string,project?:string,priority?:string}
 export type TeamTask=TaskSnapshot & {
-  id:string,version:number,import_source:string|null,import_key:string|null,original_owner:string|null
+  project:string,priority:string,comments:number,id:string,version:number,import_source:string|null,import_key:string|null,original_owner:string|null
 }
 export type TaskHistory={
   version:number,stage:Stage,actor:string,time:string,action:'import'|'create'|'update',

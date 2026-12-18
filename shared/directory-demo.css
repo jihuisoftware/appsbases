@@ -70,3 +70,19 @@
   #projects .caption small { margin-bottom:8px }
   #projects .card-action { align-self:start; padding:6px 0 }
 }
+.portal .directory-hero { background:radial-gradient(circle at 47% 0,#354d42,transparent 57%),#192922; border-radius:24px; padding:clamp(20px,4vw,64px); position:relative; overflow:hidden }
+.portal .directory-intro { color:#fff; min-width:0 }
+.portal .directory-intro h1 { font-size:clamp(2.3rem,5.2vw,5.7rem); letter-spacing:-.055em; margin:.27em 0 }
+.portal .directory-intro h1 span,.portal .hero-label { color:#ff925f }
+.portal .directory-intro p { color:#d4dfd6 }
+.portal .directory-intro a { background:#ff9059; color:#17251f; border-radius:32px; font-weight:650 }
+.portal .directory-intro .demo-team { background:transparent; color:white }
+.portal .directory-demo { border:0; border-radius:16px; box-shadow:0 16px 44px #0f1f1740; background:#fff }
+.portal .directory-demo select { padding:8px; background:#f5f6f1; color:#27372c; border:1px solid #d9ded6; border-radius:8px }
+.portal .demo-actions button { border-radius:10px; font-size:.9rem }
+.portal .demo-actions button[aria-expanded] { background:#26392f; color:white; border-color:#26392f }
+.portal .card-image { border-radius:16px }
+.portal .caption { border:0 }
+.portal .caption h3 { letter-spacing:-.04em }
+.portal .card-action { font-weight:650; border-bottom:2px solid #ef783e }
+@media(max-width:520px){.portal .directory-intro a{padding-inline:12px;font-size:.9rem}}

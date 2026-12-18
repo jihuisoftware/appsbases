@@ -1,10 +1,11 @@
+import {priorities,type ProjectGroup} from '../../shared/work'
 import {useEffect,useRef,useState} from 'react'
 import {stages,type TaskHistory,type TeamTask,type TeamReport,type Stage} from '../../shared/operations'
 import './team.css'
 
 export type Member={id:string,name:string,can_edit:boolean,admin:boolean,editorial_role:string,disabled:boolean}
-type Draft=Pick<TeamTask,'title'|'assignee'|'due'|'stage'>
-const labels={title:'任务名称',assignee:'负责人',due:'截止日期',stage:'状态'}
+type Draft=Pick<TeamTask,'title'|'assignee'|'due'|'stage'|'project'|'priority'>
+const labels={title:'任务名称',assignee:'负责人',due:'截止日期',stage:'状态',project:'所属项目',priority:'优先级'}
 const keys=Object.keys(labels) as (keyof Draft)[]
 
 export function memberName(members:Member[],id:string){
@@ -15,14 +16,14 @@ export function memberName(members:Member[],id:string){
   return (duplicate?member.name+' · '+id.slice(-8):member.name)+(member.disabled?'（已停用）':'')
 }
 
-export function TaskEditor({original,latest,initialStage,members,busy,error,save,close,clearError}:{
-  original:TeamTask,latest:TeamTask,initialStage?:Stage,members:Member[],busy:boolean,error:string,
+export function TaskEditor({projects,original,latest,initialStage,members,busy,error,save,close,clearError}:{
+  projects:ProjectGroup[],original:TeamTask,latest:TeamTask,initialStage?:Stage,members:Member[],busy:boolean,error:string,
   save:(data:Draft,version:number)=>void,close:()=>void,clearError:()=>void
 }){
   const dialog=useRef<HTMLDialogElement>(null)
   const [base,setBase]=useState(original)
   const [draft,setDraft]=useState<Draft>({
-    title:original.title,stage:initialStage??original.stage,due:original.due,assignee:original.assignee
+    project:original.project,priority:original.priority,title:original.title,stage:initialStage??original.stage,due:original.due,assignee:original.assignee
   })
   const [choices,choose]=useState<Record<string,string>>({})
   useEffect(()=>choose({}),[latest.version])
@@ -42,6 +43,7 @@ export function TaskEditor({original,latest,initialStage,members,busy,error,save
     target?.focus()
   },[conflict,busy])
   function value(key:keyof Draft,row:Draft){
+    if(key==='project')return projects.find(p=>p.id===row.project)?.name||'未分组'
     if(key==='assignee')return memberName(members,row.assignee)
     return row[key]||'未设截止日'
   }
@@ -71,6 +73,13 @@ export function TaskEditor({original,latest,initialStage,members,busy,error,save
         <label>状态<select value={draft.stage} onChange={e=>setDraft({...draft,stage:e.target.value as Stage})}>
           {stages.map(stage=><option key={stage}>{stage}</option>)}
         </select></label>
+        <div className="form-grid">
+          <label>所属项目<select value={draft.project} onChange={e=>setDraft({...draft,project:e.target.value})}>
+            <option value="">未分组</option>
+            {projects.filter(p=>!p.archived || p.id===draft.project || p.id===base.project).map(p=><option key={p.id} value={p.id}>{p.name}{p.archived?'（已归档）':''}</option>)}
+          </select></label>
+          <label>优先级<select value={draft.priority} onChange={e=>setDraft({...draft,priority:e.target.value})}>{priorities.map(v=><option key={v}>{v}</option>)}</select></label>
+        </div>
       </fieldset>
       {error && !conflict && <p role="alert">{error}</p>}
       {invalidOwner && <p role="alert">这位成员已转为只读，请另选负责人。</p>}
@@ -96,12 +105,14 @@ export function TaskEditor({original,latest,initialStage,members,busy,error,save
   </dialog>
 }
 
-function historyValue(row:NonNullable<TaskHistory['after']>,key:keyof Draft,members:Member[]){
+function historyValue(row:NonNullable<TaskHistory['after']>,key:keyof Draft,members:Member[],projects:ProjectGroup[]){
+  if(key==='project')return projects.find(p=>p.id===row.project)?.name||'未分组'
+  if(key==='priority')return row.priority||'普通'
   if(key==='assignee')return row.assignee?(row.owner||memberName(members,row.assignee))+' · '+row.assignee.slice(-8):'待指派'
   return row[key]||'未设截止日'
 }
 
-export function HistoryPanel({title,rows,members,close}:{title:string,rows:TaskHistory[],members:Member[],close:()=>void}){
+export function HistoryPanel({title,rows,members,projects,close}:{projects:ProjectGroup[],title:string,rows:TaskHistory[],members:Member[],close:()=>void}){
   const heading=useRef<HTMLHeadingElement>(null)
   useEffect(()=>heading.current?.focus(),[rows])
   return <section className="panel task-history">
@@ -111,8 +122,8 @@ export function HistoryPanel({title,rows,members,close}:{title:string,rows:TaskH
       return <li key={event.version}>
         <strong>版本 {event.version} · {event.actor} · {event.action==='create'?'创建':event.action==='import'?'从本机导入':'更新'}</strong>
         <time dateTime={event.time}>{new Date(event.time).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})}（上海时间）</time>
-        {after?keys.filter(key=>!before||after[key]!==before[key]).map(key=><p key={key}>
-          {labels[key]} · {before && historyValue(before,key,members)+' → '}{historyValue(after,key,members)}
+        {after?keys.filter(key=>key in after && (!before||after[key]!==before[key])).map(key=><p key={key}>
+          {labels[key]} · {before && historyValue(before,key,members,projects)+' → '}{historyValue(after,key,members,projects)}
         </p>):<p>状态 · {event.stage}</p>}
       </li>
     })}</ol>

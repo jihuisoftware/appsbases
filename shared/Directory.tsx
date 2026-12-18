@@ -4,8 +4,8 @@ import { projects } from './projects'
 import { Artwork, Masthead, SiteFooter } from './ui'
 
 export function Directory() {
-  return <div className="page">
-    <Masthead home="./"><nav aria-label="主导航"><a href="#projects">产品</a><a href="#about">开发方</a><a href="#upcoming">计划</a></nav></Masthead>
+  return <div className="page portal">
+    <Masthead home="./"><nav aria-label="主导航"><a href="#projects">产品</a><a href="#about">开发方</a><a className="desk-entry" href="?view=desk">个人工作台 ↗</a></nav></Masthead>
     <main>
       <DirectoryDemo/>
       <section id="projects"><div className="section-head"><h2>项目目录</h2><span>{projects.length} 个项目</span></div>

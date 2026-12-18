@@ -59,7 +59,7 @@ function Example({slug}:{slug:Project['slug']}){
 export function ProductPage({project}:{project:Project}){
   const guide=guides[project.slug]
   const app='../../apps/'+project.slug+'/'
-  return <div className="page product-page"><Masthead home="../../"><a href="../../#projects">返回项目目录</a></Masthead>
+  return <div className="page product-page"><Masthead home="../../"><nav><a href="../../#projects">返回项目目录</a><a href="../../?view=desk">个人工作台</a></nav></Masthead>
     <main><section className={'product-banner '+project.shape+'-surface'}><div><p>{project.label}</p><h1>{project.name}</h1><p>{project.summary}</p></div>
       <div className="product-emblem"><Artwork shape={project.shape}/></div></section>
     <div className="product-body"><section className="product-access"><h2>{guide.headline}</h2>

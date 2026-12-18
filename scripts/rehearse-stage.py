@@ -75,7 +75,7 @@ def rehearse(temp, cleanup):
     def database_url(name):
         return "postgresql://pilot_app@localhost/" + name + "?" + urlencode({"host": str(temp)})
 
-    for i, suite in enumerate(["accounts", "operations", "task-import", "publications", "rate-limit", "pets", "media", "hosted-agent", "feedback"]):
+    for i, suite in enumerate(["workspace", "accounts", "operations", "task-import", "publications", "rate-limit", "pets", "media", "hosted-agent", "feedback"]):
         name = f"suite_{i}"
         run(["createdb", "--owner=pilot_app", name], env)
         run(["node", "--experimental-strip-types", "--test", f"server/{suite}.test.ts"],
@@ -164,6 +164,8 @@ http {{
                 for link in links:
                     if link.startswith(app):
                         assert request(link)[0] == request(app)[0]
+    worker = next((ROOT/"dist/assets").glob("pdf.worker*.mjs"))
+    assert request("/assets/"+worker.name)[1].get_content_type()=="text/javascript"
     sample, headers = request("/media/wave.mp4",byte_range="bytes=0-15",expected=206)
     assert len(sample) == 16 and headers.get_content_type() == "video/mp4"
     request("/not-a-registered-route", expected=404)

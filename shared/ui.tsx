@@ -1,3 +1,5 @@
+import {useEffect} from 'react'
+import {apiRequest} from './api'
 import type { Project } from './projects'
 import { developerName, projects } from './projects'
 import { useTemporaryStorage } from './storage'
@@ -29,8 +31,15 @@ export const inDirectory = import.meta.env.VITE_DIRECTORY === 'true'
 export function Workspace({ slug, children }: { slug: Project['slug'], children: React.ReactNode }) {
   const project = projects.find(item => item.slug === slug)!
   const temporary = useTemporaryStorage()
+  useEffect(()=>{
+    let live=true
+    void apiRequest<{id:string}>('/api/operations/identity').then(user=>{
+      if(live)return apiRequest('/api/operations/desk/app','POST',{actorId:user.id,slug,open:true})
+    }).catch(()=>{})
+    return ()=>{live=false}
+  },[slug])
   return <div className={'page workspace ' + project.shape + '-app'}>
-    <Masthead home={inDirectory ? '../../' : undefined}>{inDirectory && <a href="../../#projects">项目目录</a>}</Masthead>
+    <Masthead home={inDirectory ? '../../' : undefined}>{inDirectory && <nav><a href="../../#projects">项目目录</a><a href="../../?view=desk">个人工作台</a></nav>}</Masthead>
     <main><div className="app-title"><div><span className="eyebrow">{project.label}</span><h1>{project.name}</h1></div><div className="title-art"><Artwork shape={project.shape}/></div></div>
     {temporary && <p role="alert">浏览器存储不可用，本次修改仅在当前页面保留。</p>}
     {children}</main>

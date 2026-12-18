@@ -1,4 +1,7 @@
-import {currentAccount,Failure,requireValue} from './auth.ts'
+import {compatibleChat,providers,publicModel,type Provider} from './models.ts'
+import {enrich,library} from './resources.ts'
+import type {Selection} from '../shared/work.ts'
+import {currentAccount,digest,Failure,requireValue} from './auth.ts'
 import type {Database,Sql} from './db.ts'
 import {readChatResponse,type ChatMessage} from '../shared/ollama-stream.ts'
 import type {HostedRun,HostedStatus,HostedTopic} from '../shared/hosted-agent.ts'
@@ -6,13 +9,13 @@ import {parseContext,recentRounds,type ContextRound} from '../shared/hosted-cont
 
 const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 const day="(now() AT TIME ZONE 'UTC')::date"
-const fields='id,topic,ordinal,question_id,prompt,model,answer,status,revision,input_tokens,output_tokens,created_at,first_text_at,finished_at,failure_kind'
+const fields='id,topic,ordinal,question_id,prompt,model,answer,status,revision,input_tokens,output_tokens,created_at,first_text_at,finished_at,failure_kind,sources'
 const lease="now()+interval '30 seconds'"
 const topicsPerPage=30
 const runsPerPage=12
 type Body=Record<string,unknown>
-type Config={model:string,daily:number,parallel:number,maxOutput:number,think?:boolean}
-type Work={id:string,model:string,messages:ChatMessage[]}
+type Config={providers?:Provider[],model:string,daily:number,parallel:number,maxOutput:number,think?:boolean}
+type Work={id:string,model:string,provider:Provider,messages:(ChatMessage|{role:'system',content:string})[]}
 type Generator=(work:Work,config:Config,signal:AbortSignal,append:(s:string)=>void,usage:(i:number|null,o:number|null)=>void)=>Promise<'complete'|'limited'>
 
 function positive(value:string|undefined,fallback:number,cap:number) {
@@ -24,10 +27,12 @@ function positive(value:string|undefined,fallback:number,cap:number) {
 export function hostedConfig(env:NodeJS.ProcessEnv):Config {
   const think=env.APPSBASES_HOSTED_THINK
   if(think!==undefined && think!=='true' && think!=='false')throw Error('APPSBASES_HOSTED_THINK 需要 true 或 false')
-  return {model:env.APPSBASES_HOSTED_MODEL?.trim()||'',think:think===undefined?undefined:think==='true',daily:positive(env.APPSBASES_HOSTED_DAILY,20,100000),
+  const choices=providers(env)
+  return {providers:choices,model:choices[0]?.model||'',think:think===undefined?undefined:think==='true',daily:positive(env.APPSBASES_HOSTED_DAILY,20,100000),
     parallel:positive(env.APPSBASES_HOSTED_PARALLEL,1,64),maxOutput:positive(env.APPSBASES_HOSTED_OUTPUT,1024,8192)}
 }
 const generate:Generator=async(work,config,signal,append,usage)=>{
+  if(work.provider.external)return compatibleChat(work.provider,work.messages,config.maxOutput,signal,append,usage)
   const response=await fetch('http://127.0.0.1:11434/api/chat',{method:'POST',signal,redirect:'error',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({model:work.model,messages:work.messages,stream:true,think:config.think,options:{num_predict:config.maxOutput}})})
   return readChatResponse(response,append,undefined,usage)
@@ -49,6 +54,7 @@ async function context(sql:Sql,topic:string,question:string,prompt:string,seed:C
 }
 
 export function hostedService(db:Database,config:Config,invoke:Generator=generate) {
+  const choices=config.providers??providers({APPSBASES_HOSTED_MODEL:config.model})
   const workers=new Map<string,{abort:AbortController,finished:Promise<void>}>()
   async function execute(work:Work,abort:AbortController) {
     let answer='',input:number|null=null,output:number|null=null
@@ -86,6 +92,13 @@ export function hostedService(db:Database,config:Config,invoke:Generator=generat
     const result=await db.transaction(async sql=>{
       const user=await currentAccount(sql,cookie,method!=='GET')
       if(method!=='GET')requireValue(body.ownerId===user.id,409,'账号已变化，请刷新托管对话')
+      if(method==='POST' && path==='/hosted/preference'){
+        requireValue(choices.some(m=>m.id===body.modelId),400,'请选择可用模型')
+        await sql.query(`INSERT INTO model_preferences(owner,model_id) VALUES($1,$2)
+          ON CONFLICT(owner) DO UPDATE SET model_id=$2`,[user.id,body.modelId])
+        return {ok:true}
+      }
+      if(path==='/hosted/resources')return library(sql,user.id,method,body)
       await recover(sql)
       if(method==='GET' && path==='/hosted/'){
         // Keep the full database timestamp in the cursor, even if the anchor is later moved or deleted.
@@ -107,7 +120,9 @@ export function hostedService(db:Database,config:Config,invoke:Generator=generat
         const next=rows.length>topicsPerPage?edge.stamp+'|'+edge.id:null
         const usage=await sql.query<{used:number,reset:string}>(`SELECT coalesce((SELECT used FROM hosted_usage WHERE owner=$1 AND day=${day}),0) AS used,
           ((${day}+1)::timestamp AT TIME ZONE 'UTC') AS reset`,[user.id])
-        return {user:{id:user.id,login:user.login},model:config.model||null,limit:config.daily,used:usage.rows[0].used,resetAt:usage.rows[0].reset,topics,next}
+        const preference=await sql.query<{model_id:string}>('SELECT model_id FROM model_preferences WHERE owner=$1',[user.id])
+        const defaultModel=choices.find(m=>m.id===preference.rows[0]?.model_id)??choices[0]
+        return {defaultModel:defaultModel?.id,models:choices.map(publicModel),user:{id:user.id,login:user.login},model:defaultModel?.model||null,limit:config.daily,used:usage.rows[0].used,resetAt:usage.rows[0].reset,topics,next}
       }
       const match=/^\/hosted\/(topics|runs)\/([a-f\d-]+)(\/runs|\/stop)?$/.exec(path)
       requireValue(match && uuid.test(match[2]),404,'接口不存在')
@@ -133,13 +148,21 @@ export function hostedService(db:Database,config:Config,invoke:Generator=generat
         await sql.query('SELECT pg_advisory_xact_lock(236185)')
         const retired=await sql.query('SELECT id FROM hosted_retired_ids WHERE id IN ($1,$2)',[id,requestId])
         requireValue(!retired.rows.length,410,'主题已移除，请新建主题')
-        const old=(await sql.query<HostedRun & {parent_id:string|null}>(`SELECT ${fields},parent_id FROM hosted_runs WHERE id=$1 AND owner=$2`,[requestId,user.id])).rows[0]
+        const selection=(body.selection??{}) as Selection
+        requireValue(typeof selection==='object' && !Array.isArray(selection),400,'引用无效')
+        const provider=body.modelId===undefined?choices.find(c=>!c.external):choices.find(c=>c.id===body.modelId)
+        const settings=digest(JSON.stringify([body.modelId??null,selection]))
+        const old=(await sql.query<HostedRun & {parent_id:string|null,settings_digest:string|null}>(`SELECT ${fields},parent_id,settings_digest FROM hosted_runs WHERE id=$1 AND owner=$2`,[requestId,user.id])).rows[0]
         if(old){
           requireValue(old.topic===id && old.prompt===prompt && old.parent_id===parentId && (old.question_id!==old.id)===retry,409,'请求编号已用于其他提问')
           if(parentId===null)requireValue((await sql.query('SELECT id FROM hosted_topics WHERE id=$1 AND seed=$2::jsonb',[id,JSON.stringify(seed)])).rows.length,409,'历史内容已变化，请重新发送')
-          return old
+          requireValue(old.settings_digest===null || old.settings_digest===settings,409,'模型或引用内容已变化')
+          const {settings_digest,...run}=old
+          return run
         }
-        requireValue(config.model,503,'管理员尚未开启托管模型')
+        requireValue(provider,503,'所选托管模型不可用')
+        requireValue(!provider.external || body.confirmProvider===provider.id,400,'请确认将对话和所选资料发送至外部模型')
+        const {system,sources,question:input}=await enrich(sql,user.id,prompt,selection)
         const topic=(await sql.query<{seed:ContextRound[]}>('SELECT seed FROM hosted_topics WHERE id=$1 AND owner=$2 FOR UPDATE',[id,user.id])).rows[0]
         if(!topic){
           requireValue(parentId===null && !retry,404,'主题不存在')
@@ -155,13 +178,16 @@ export function hostedService(db:Database,config:Config,invoke:Generator=generat
           ON CONFLICT(owner,day) DO UPDATE SET used=hosted_usage.used+1 WHERE hosted_usage.used<$2 RETURNING used`,[user.id,config.daily])
         requireValue(used.rows.length,429,'今日生成次数已用完')
         const question=retry?last.question_id:requestId
-        const messages=await context(sql,id,question,prompt,topic?.seed??seed)
-        const inserted=await sql.query<HostedRun>(`INSERT INTO hosted_runs(id,topic,owner,ordinal,question_id,parent_id,prompt,model,lease_until)
-          VALUES($1,$2,$3,$4,$5,$6,$7,$8,${lease}) ON CONFLICT(id) DO NOTHING RETURNING ${fields}`,
-          [requestId,id,user.id,(last?.ordinal??0)+1,question,parentId,prompt,config.model])
+        const history=await context(sql,id,question,prompt,topic?.seed??seed)
+        history[history.length-1].content=input
+        const messages:Work['messages']=history
+        if(system)messages.unshift({role:'system',content:system})
+        const inserted=await sql.query<HostedRun>(`INSERT INTO hosted_runs(id,topic,owner,ordinal,question_id,parent_id,prompt,model,lease_until,settings_digest,sources)
+          VALUES($1,$2,$3,$4,$5,$6,$7,$8,${lease},$9,$10::jsonb) ON CONFLICT(id) DO NOTHING RETURNING ${fields}`,
+          [requestId,id,user.id,(last?.ordinal??0)+1,question,parentId,prompt,provider.external?provider.provider+' / '+provider.model:provider.model,settings,JSON.stringify(sources)])
         requireValue(inserted.rows[0],409,'请求编号不可用')
         await sql.query('UPDATE hosted_topics SET updated_at=now() WHERE id=$1',[id])
-        work={id:requestId,model:config.model,messages}
+        work={id:requestId,model:provider.model,provider,messages}
         return inserted.rows[0]
       }
       if(method==='DELETE')await sql.query('SELECT pg_advisory_xact_lock(236185)')

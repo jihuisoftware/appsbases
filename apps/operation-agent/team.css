@@ -29,3 +29,16 @@
   .member-list strong { flex-basis:100% }
   .member-list label { width:100% }
 }
+.team-board .project-manager { margin-block:12px }
+.project-manager summary,.discussion button { cursor:pointer }
+.project-manager form { margin:15px 0; display:flex; align-items:end; flex-wrap:wrap }
+.project-manager .section-row { margin:12px 0; border-top:1px solid var(--line); padding-top:12px; overflow-wrap:anywhere }
+.task-meta { display:flex; align-items:center; gap:8px; margin-bottom:10px; font-size:.84rem; color:#495043 }
+.task-meta span { background:#edf2ea; padding:4px 9px; border-radius:20px; flex:none }
+.task-meta [data-level="高"] { background:#ffedce; color:#803d0c }
+.task-meta [data-level="紧急"] { background:#ffe0d9; color:#952e17 }
+.task-bottom { display:flex; gap:12px; margin-top:10px; align-items:baseline; flex-wrap:wrap; font-size:.9rem }
+.task-bottom:has([aria-expanded=true]) { display:block }
+.discussion>div>* { padding-block:12px; border-bottom:1px solid var(--line) }
+.discussion p { white-space:pre-wrap }
+.task :target { outline:3px solid #427145; scroll-margin-top:100px }

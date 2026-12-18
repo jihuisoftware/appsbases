@@ -18,3 +18,43 @@
 .context-text { white-space:pre-wrap; overflow-wrap:anywhere }
 .hosted-transcript { overflow-anchor:none }
 .hosted-topics .items { max-height:48vh; overflow-y:auto }
+.workspace .studio { min-width:0; margin:14px 0; border:1px solid #d6dad4; border-radius:14px; padding:14px; background:#f8f9f6; display:grid; gap:10px }
+.studio legend { color:#344936; font-weight:650; padding:0 6px }
+.studio :is(label,select,input,textarea),.studio .form-grid>* { min-width:0; max-width:100% }
+.studio small { color:#565f58; line-height:1.6 }
+.studio details,.create-tasks { overflow-wrap:anywhere; border-top:1px solid #d9ddd6; padding-top:10px }
+.studio summary,.create-tasks summary { cursor:pointer; font-weight:600; padding:6px 0 }
+.studio details>*+*,.create-tasks>*+* { margin-top:12px }
+.studio pre { font:inherit; line-height:1.65; white-space:pre-wrap; max-height:230px; overflow:auto }
+.source-list { max-height:300px; overflow:auto }
+.source-list>div,.source-list label { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding-block:6px }
+.source-list :is(span,label) { flex:1 1 160px; overflow-wrap:anywhere }
+.source-preview { padding:0 12px 10px; background:#fff0df; border-radius:6px }
+.reply-body table { display:block; overflow:auto; max-width:100%; border-collapse:collapse; margin:10px 0 }
+.reply-body th,.reply-body td { border:1px solid #bdc9bc; padding:8px; text-align:left }
+.reply-body .copy-answer { font-size:.8rem; margin-top:10px; padding:5px 8px }
+.reply-body pre:has(.hljs) { background:#20272b; color:#f0f1ed; line-height:1.65 }
+.hljs-keyword,.hljs-literal,.hljs-type { color:#ff9f78 }
+.hljs-title,.hljs-number,.hljs-attr { color:#99d2ff }
+.hljs-string,.hljs-built_in { color:#c8e890 }
+.hljs-comment { color:#b6bbb8 }
+.create-tasks .controls input:not([type=checkbox]) { flex:1 }
+.conversation fieldset { min-width:0 }
+@media(max-width:600px){.workspace .conversation select{max-width:100%}.workspace .studio .form-grid { display:grid; grid-template-columns:minmax(0,1fr) }.studio{grid-template-columns:minmax(0,1fr)}}
+.hosted-room .hosted-transcript:empty { display:none }
+.hosted-room>h3 { margin-bottom:14px; font-size:1.25rem }
+.hosted-room>small { display:block; line-height:1.55; color:#575c56; margin:12px 0 }
+.hosted-room>fieldset { padding:12px; border:1px solid var(--line); border-radius:12px; margin:14px 0 }
+.hosted-room .model-choice { display:flex; flex-wrap:wrap; gap:10px; align-items:end }
+.hosted-room .model-choice label { flex:1; min-width:0 }
+.hosted-room .model-hint { background:#fff3df; padding:12px; line-height:1.5; border-radius:10px }
+.hosted-room summary { cursor:pointer }
+.hosted-room>.create-tasks { margin:14px 0 }
+.workspace .hosted-room label { min-width:0; overflow-wrap:anywhere }
+.hosted-room :is(input,textarea,select) { width:100% }
+.hosted-room input[type=checkbox] { width:auto }
+.hosted-room .source-list label { display:flex }
+.hosted-room .source-list :is(span,label) { flex-basis:100px }
+.hosted-room .studio .source-list button { padding:6px 10px }
+.hosted-room>form .primary { background:#21483b; border:0; padding:11px 20px; border-radius:10px }
+.workspace .topic-toggle { margin:10px 0 }

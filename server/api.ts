@@ -1,3 +1,5 @@
+import {brief,archive} from './briefs.ts'
+import {workspace,placement,notify} from './workspace.ts'
 import { randomUUID } from 'node:crypto'
 import type { Database, Sql } from './db.ts'
 import { currentAccount, digest, hashPassword, issueInvite, matches, requireValue, session, Failure, type Account } from './auth.ts'
@@ -45,7 +47,8 @@ async function signIn(sql: Sql, path: string, body: Body): Promise<Result> {
   return {cookie:await session(sql,id),data:{ok:true}}
 }
 
-const taskColumns=`t.id,t.title,t.stage,t.version,t.import_source,t.import_key,t.original_owner,
+const taskColumns=`t.id,t.title,t.stage,t.version,t.priority,coalesce(t.project_id::text,'') AS project,
+  (SELECT count(*)::int FROM task_comments c WHERE c.task_id=t.id) AS comments,t.import_source,t.import_key,t.original_owner,
   coalesce(t.assignee::text,'') AS assignee,coalesce(a.display_name,'') AS owner,coalesce(t.due::text,'') AS due`
 
 async function teamTasks(sql:Sql,team:string){
@@ -63,7 +66,8 @@ async function board(sql:Sql,actor:Account,after:string|null){
   const {rows:members}=await sql.query(`SELECT id,display_name AS name,can_edit,admin,editorial_role,disabled
     FROM accounts WHERE team_id=$1 ORDER BY display_name,id`,team)
   const tasks=await teamTasks(sql,actor.team_id)
-  return {user:actor,team:info.name,editorial:info.editorial,members,tasks,revision}
+  const {rows:projects}=await sql.query('SELECT id,name,archived FROM team_projects WHERE team_id=$1 ORDER BY archived,name',team)
+  return {user:actor,projects,team:info.name,editorial:info.editorial,members,tasks,revision}
 }
 
 async function changePassword(sql:Sql,user:Account,body:Body):Promise<Result>{
@@ -108,7 +112,8 @@ async function recordEvent(sql:Sql,id:string,actor:string,before:TaskSnapshot|nu
   await sql.query(`INSERT INTO task_events(task_id,version,actor,stage,before_task,after_task)
     SELECT t.id,t.version,$2,t.stage,$3::jsonb,
       jsonb_build_object('title',t.title,'stage',t.stage,'due',coalesce(t.due::text,''),
-        'assignee',coalesce(t.assignee::text,''),'owner',coalesce(a.display_name,''))
+        'assignee',coalesce(t.assignee::text,''),'owner',coalesce(a.display_name,''),
+        'project',coalesce(t.project_id::text,''),'priority',t.priority)
     FROM tasks t LEFT JOIN accounts a ON a.id=t.assignee WHERE t.id=$1`,
     [id,actor,before?JSON.stringify(before):null])
 }
@@ -130,7 +135,7 @@ async function changeTask(sql: Sql, actor: Account, body: Body, taskId?: string)
     requireValue(Number.isInteger(body.version),400,'版本无效')
     requireValue(body.title!==null && body.due!==null && body.assignee!==null && body.stage!==null,400,'请用空字符串清除负责人或截止日')
   }
-  const signature = digest(JSON.stringify([taskId ?? null,body.title,body.assignee,body.due,body.stage,body.version]))
+  const signature = digest(JSON.stringify([taskId ?? null,body.title,body.assignee,body.due,body.stage,body.version,...(body.project!==undefined || body.priority!==undefined?[body.project,body.priority]:[])]))
   const claim = await sql.query('INSERT INTO task_requests(actor,key,payload) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING RETURNING key',[actor.id,key,signature])
   if (!claim.rows.length) {
     const {rows} = await sql.query<{payload:string,result:unknown}>('SELECT payload,result FROM task_requests WHERE actor=$1 AND key=$2',[actor.id,key])
@@ -152,16 +157,19 @@ async function changeTask(sql: Sql, actor: Account, body: Body, taskId?: string)
     const due=body.due===undefined?old.due:date(body.due)??''
     const assignee=body.assignee===undefined || body.assignee===old.assignee
       ? old.assignee : (await checkAssignee(sql,actor.team_id,body.assignee))??''
-    requireValue(title!==old.title || stage!==old.stage || due!==old.due || assignee!==old.assignee,400,'任务内容没有变化')
-    before={title:old.title,stage:old.stage,due:old.due,assignee:old.assignee,owner:old.owner}
+    const {project,priority}=await placement(sql,actor,body,old)
+    requireValue(project!==old.project || priority!==old.priority || title!==old.title || stage!==old.stage || due!==old.due || assignee!==old.assignee,400,'任务内容没有变化')
+    before={priority:old.priority,project:old.project,title:old.title,stage:old.stage,due:old.due,assignee:old.assignee,owner:old.owner}
     version=old.version+1
-    await sql.query('UPDATE tasks SET title=$2,assignee=$3,due=$4,stage=$5,version=$6 WHERE id=$1',[id,title,assignee||null,due||null,stage,version])
+    await sql.query('UPDATE tasks SET title=$2,assignee=$3,due=$4,stage=$5,version=$6,project_id=$7,priority=$8 WHERE id=$1',[id,title,assignee||null,due||null,stage,version,project||null,priority])
   } else {
     const assignee=await checkAssignee(sql,actor.team_id,body.assignee)
-    await sql.query("INSERT INTO tasks(id,team_id,title,assignee,due,stage) VALUES($1,$2,$3,$4,$5,'待处理')",
-      [id,actor.team_id,field(body,'title',140),assignee,date(body.due)])
+    const {project,priority}=await placement(sql,actor,body)
+    await sql.query("INSERT INTO tasks(id,team_id,title,assignee,due,stage,project_id,priority) VALUES($1,$2,$3,$4,$5,'待处理',$6,$7)",
+      [id,actor.team_id,field(body,'title',140),assignee,date(body.due),project||null,priority])
   }
   await recordEvent(sql,id,actor.id,before)
+  await notify(sql,actor,id)
   const result = {id,version}
   await sql.query('UPDATE task_requests SET result=$3::jsonb WHERE actor=$1 AND key=$2',[actor.id,key,JSON.stringify(result)])
   return {data:result,replayed:false}
@@ -183,6 +191,7 @@ async function importTask(sql: Sql, actor: Account, body: Body) {
     [id,actor.team_id,task.title.trim(),assignee || null,task.due || null,task.stage,body.source,task.id,task.owner])
   if (!inserted.rows.length) return {imported:false}
   await recordEvent(sql,id,actor.id,null)
+  await notify(sql,actor,id)
   return {imported:true}
 }
 
@@ -199,7 +208,13 @@ export async function api(db: Database, method: string, path: string, body: Body
     if(readingBoard)await sql.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
     const passwordChange=method==='POST' && path==='/password'
     const user=await currentAccount(sql,cookie,passwordChange?'update':method!=='GET')
+    if(method==='GET' && path==='/identity')return {data:{id:user.id}}
     if(passwordChange)return changePassword(sql,user,body)
+    if(path==='/desk' || path.startsWith('/desk/') || path==='/projects' || path.endsWith('/comments')){
+      return {data:await workspace(sql,user,method,path,body)}
+    }
+    if(path==='/brief/archive')return {data:await archive(sql,user,method,body,after)}
+    if(method==='GET' && (path==='/brief/day' || path==='/brief/week'))return {data:await brief(sql,user,path.endsWith('week'))}
     if(readingBoard)return {data:await board(sql,user,after)}
     if(method==='GET' && path==='/report'){
       const {rows}=await sql.query<{name:string}>('SELECT name FROM teams WHERE id=$1',[user.team_id])

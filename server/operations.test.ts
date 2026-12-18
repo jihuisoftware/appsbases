@@ -68,7 +68,7 @@ test('邀请、团队交接、并发、隔离及即时撤权', async t => {
   assert.equal(events.length,4)
   assert.equal(events[0].before?.title,create.title)
   assert.equal(events[0].before?.stage,'已完成')
-  assert.deepEqual(events[0].after,{title:edit.title,stage:'进行中',owner:'reader',assignee:readerId,due:edit.due})
+  assert.deepEqual(events[0].after,{project:'',priority:'普通',title:edit.title,stage:'进行中',owner:'reader',assignee:readerId,due:edit.due})
   assert.equal(events.at(-1)?.before,null)
   assert.equal(events.at(-1)?.after?.title,create.title)
   assert.doesNotMatch(((await call(outsider,'GET','/report')).data as TeamReport).text,/核对上线附件/)

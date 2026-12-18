@@ -1,3 +1,7 @@
+import {Discussion,Projects} from './Collaboration'
+import {priorities,type ProjectGroup} from '../../shared/work'
+import {inDirectory} from '../../shared/ui'
+import {Briefs} from '../../shared/Briefs'
 import { AccountForm } from '../../shared/AccountForm'
 import { TaskImport } from './TaskImport'
 import {FeedbackInbox} from './FeedbackInbox'
@@ -6,7 +10,7 @@ import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {isOverdue,stages,teamDate,type TeamTask,type Stage,type TaskHistory,type TeamReport} from '../../shared/operations'
 import {TaskEditor,HistoryPanel,ReportPanel,memberName,type Member} from './TeamTasks'
 
-type Board = {user:{id:string,team_id:string,display_name:string,admin:boolean,can_edit:boolean},team:string,editorial:boolean,members:Member[],tasks:TeamTask[],revision:string}
+type Board = {projects:ProjectGroup[],user:{id:string,team_id:string,display_name:string,admin:boolean,can_edit:boolean},team:string,editorial:boolean,members:Member[],tasks:TeamTask[],revision:string}
 type Edit={original:TeamTask,initialStage?:Stage}
 function request<T>(path:string, method='GET', body?:object) {
   return apiRequest<T>('/api/operations'+path,method,body)
@@ -28,6 +32,8 @@ export function TeamBoard() {
   const [reportStale,setReportStale]=useState(false)
   const [history,setHistory]=useState<{task:TeamTask,rows:TaskHistory[]}|null>(null)
   const [edit,setEdit]=useState<Edit|null>(null)
+  const [project,group]=useState('')
+  const [priority,rank]=useState('')
   const [query,setQuery]=useState('')
   const [owner,setOwner]=useState('')
   const [deadline,setDeadline]=useState('')
@@ -47,7 +53,7 @@ export function TeamBoard() {
 
   function clearPrivate(){
     setPasswordOpen(false);setBoard(null);setHistory(null);setInvite('');setReport(null);setCreate(false);setImporting(false)
-    setEdit(null);setQuery('');setOwner('');setDeadline('');setNotice('');retryKeys.current.clear()
+    group('');rank('');setEdit(null);setQuery('');setOwner('');setDeadline('');setNotice('');retryKeys.current.clear()
     account.current='';revision.current='';dragging.current=null;focusTarget.current='';setSyncError(false)
     sequence.current++
   }
@@ -60,6 +66,10 @@ export function TeamBoard() {
       setSyncError(false)
       if('unchanged' in next)return
       if(account.current && account.current!==next.user.id)clearPrivate()
+      if(!account.current){
+        const target=new URLSearchParams(location.search).get('task')
+        if(target && next.tasks.some(t=>t.id===target))focusTarget.current=target
+      }
       account.current=next.user.id
       revision.current=next.revision
       if(!next.user.can_edit){setEdit(null);setCreate(false);setImporting(false)}
@@ -99,7 +109,7 @@ export function TeamBoard() {
     const target=document.getElementById('task-'+focusTarget.current)??search.current
     target?.focus()
     focusTarget.current=''
-  },[edit,busy,history])
+  },[edit,busy,history,board])
   function returnToCard(id:string){
     focusTarget.current=id
   }
@@ -157,6 +167,8 @@ export function TeamBoard() {
   const editable=board.user.can_edit
   const keyword=query.trim().toLowerCase()
   const visible=board.tasks.filter(task=>{
+    if(project && (task.project||'none')!==project)return false
+    if(priority && task.priority!==priority)return false
     if(keyword && ![task.title,task.owner].some(text=>text.toLowerCase().includes(keyword)))return false
     if(owner && (task.assignee||'none')!==owner)return false
     if(deadline==='overdue')return isOverdue(task,date)
@@ -164,8 +176,8 @@ export function TeamBoard() {
     if(deadline==='unset')return !task.due
     return true
   })
-  const filtered=!!(keyword || owner || deadline)
-  function clearFilters(){setQuery('');setOwner('');setDeadline('');search.current?.focus()}
+  const filtered=!!(project || priority || keyword || owner || deadline)
+  function clearFilters(){group('');rank('');setQuery('');setOwner('');setDeadline('');search.current?.focus()}
   return <section className="team-board">
     <div className="toolbar"><div><h2>{board.team}</h2><p>{board.user.display_name} · {editable?'可编辑':'只读'}</p></div>
       <div className="controls">
@@ -181,6 +193,8 @@ export function TeamBoard() {
     {!edit && alert}
     {syncError && <p role="status">自动刷新暂时失败，正在显示上次读取的看板。连接恢复后会重试。</p>}
     <p role="status">{notice}</p>
+    {editable && <Projects key={'projects-'+board.user.id} actorId={board.user.id} projects={board.projects} busy={busy} perform={perform} refresh={load}/>}
+    <Briefs key={'brief-'+board.user.id} actorId={board.user.id}/>
     {passwordOpen && <form className="editor panel" onSubmit={e=>{
       e.preventDefault()
       const {currentPassword,newPassword,repeat}=fields(e.currentTarget)
@@ -198,7 +212,7 @@ export function TeamBoard() {
       <label>确认新密码<input name="repeat" type="password" autoComplete="new-password" required minLength={12} maxLength={256}/></label>
       <button className="primary" disabled={busy}>更新密码并退出</button>
     </form>}
-    {importing && editable && <TaskImport key={board.user.id} user={board.user} team={board.team} members={board.members}
+    {importing && editable && <TaskImport key={'imports-'+board.user.id} user={board.user} team={board.team} members={board.members}
       tasks={board.tasks} busy={busy} perform={perform} refresh={load} close={()=>setImporting(false)}/>}
     {create && editable && <form className="editor panel" onSubmit={e=>{
       e.preventDefault()
@@ -208,6 +222,12 @@ export function TeamBoard() {
       <div className="form-grid"><label>负责人<select disabled={busy} name="assignee"><option value="">待指派</option>
         {board.members.filter(m=>m.can_edit && !m.disabled).map(m=><option key={m.id} value={m.id}>{memberName(board.members,m.id)}</option>)}</select></label>
       <label>截止日期<input disabled={busy} type="date" name="due"/></label></div>
+      <div className="form-grid">
+        <label>所属项目<select disabled={busy} name="project" defaultValue={board.projects.some(p=>p.id===project&&!p.archived)?project:''}><option value="">未分组</option>
+          {board.projects.filter(p=>!p.archived).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
+        </select></label>
+        <label>优先级<select disabled={busy} name="priority" defaultValue={priority||'普通'}>{priorities.map(v=><option key={v}>{v}</option>)}</select></label>
+      </div>
       <button className="primary" disabled={busy}>保存团队任务</button>
     </form>}
     {report && <ReportPanel key={report.generatedAt} report={report} stale={reportStale || date!==report.date}/>}
@@ -221,14 +241,21 @@ export function TeamBoard() {
         <option value="">全部日期</option><option value="overdue">已逾期</option>
         <option value="today">今天到期且未完成</option><option value="unset">未设截止日</option>
       </select></label>
+      <label>项目筛选<select value={project} onChange={e=>group(e.target.value)}>
+        <option value="">全部项目</option><option value="none">未分组</option>
+        {board.projects.map(p=><option key={p.id} value={p.id}>{p.name}{p.archived?'（已归档）':''}</option>)}
+      </select></label>
+      <label>优先级筛选<select value={priority} onChange={e=>rank(e.target.value)}>
+        <option value="">全部级别</option>{priorities.map(v=><option key={v}>{v}</option>)}
+      </select></label>
       {filtered && <button onClick={clearFilters}>清除筛选</button>}
     </div>
     <p role="status">{filtered?'匹配 '+visible.length+' 项，共 '+board.tasks.length+' 项':'共 '+board.tasks.length+' 项'} · 上海日期 {date}</p>
-    {edit && latest && editable && <TaskEditor original={edit.original} latest={latest} initialStage={edit.initialStage}
+    {edit && latest && editable && <TaskEditor projects={board.projects} original={edit.original} latest={latest} initialStage={edit.initialStage}
       members={board.members} busy={busy} error={error}
       save={(data,version)=>void perform(()=>saveTask({...data,version},latest))}
       clearError={()=>setError('')} close={()=>{setEdit(null);setError('');returnToCard(latest.id)}}/>}
-    {history && <HistoryPanel title={history.task.title} members={board.members} rows={history.rows}
+    {history && <HistoryPanel projects={board.projects} title={history.task.title} members={board.members} rows={history.rows}
       close={()=>{setHistory(null);returnToCard(history.task.id)}}/>}
     {!visible.length && <p className="empty">{filtered?'当前条件下没有任务':editable?'点击“新建团队任务”创建第一项任务。':'暂无团队任务。'}</p>}
     <div className="board">{stages.map((stage,i)=>{
@@ -241,9 +268,10 @@ export function TeamBoard() {
           e.preventDefault();dragging.current=null;setDragOver(null);move(task,stage)
         }}>
         <div className="section-row"><h3>{stage}</h3><span>{tasks.length}</span></div>
-        {tasks.map(t=><article className="task" key={t.id} draggable={editable && !busy}
+        {tasks.map(t=><article className="task" key={board.user.id+t.id} draggable={editable && !busy}
           onDragStart={e=>{dragging.current=t;e.dataTransfer.setData('application/x-appsbases-task',t.id)}}
           onDragEnd={()=>{dragging.current=null;setDragOver(null)}}>
+          <div className="task-meta"><span data-level={t.priority}>{t.priority}</span>{board.projects.find(p=>p.id===t.project)?.name}</div>
           {editable?<button className="task-title" id={'task-'+t.id} disabled={busy} onClick={()=>{setError('');setEdit({original:t})}}>{t.title}</button>:<h3>{t.title}</h3>}
           <p>{memberName(board.members,t.assignee)} · {t.due?<time dateTime={t.due} className={isOverdue(t,date)?'late':''}>{isOverdue(t,date)&&'逾期 · '}{t.due}</time>:'未设截止日'}</p>
           {t.original_owner && <p>导入时的负责人：{t.original_owner}</p>}
@@ -254,6 +282,10 @@ export function TeamBoard() {
               const rows=await request<TaskHistory[]>('/tasks/'+t.id+'/history')
               setHistory({task:t,rows})
             })}>查看历史</button>
+          </div>
+          <div className="task-bottom">
+            <Discussion editable={editable} task={t.id} count={t.comments} actorId={board.user.id} perform={perform} busy={busy} refresh={load}/>
+            {inDirectory && <a href={'../orange-agent/?view=hosted&split='+t.id} className="text-link">AI 拆解 ↗</a>}
           </div>
         </article>)}
       </section>

@@ -97,3 +97,7 @@ footer { padding: 0 0 26px; font-size: .85rem }
 .paw i:nth-child(3) { right:27%; top:6%; transform:rotate(8deg) }
 .paw i:nth-child(4) { right:4%; top:29%; transform:rotate(22deg) }
 @media (min-width:1150px) { .cards { grid-template-columns:repeat(5,minmax(0,1fr)) } }
+.page>header { flex-wrap:wrap; padding-block:14px }
+.page>header nav { flex-wrap:wrap }
+.desk-entry { border-radius:100px; background:#202b26; color:white; padding:11px 18px; font-weight:600 }
+@media(max-width:580px){.page>header nav{width:100%;justify-content:space-between}}
