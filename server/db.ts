@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import {migrate} from './migrations.ts'
 import { PGlite } from '@electric-sql/pglite'
 import pg from 'pg'
 
@@ -11,10 +11,10 @@ export interface Database {
 }
 
 export async function database(directory?: string, url?: string): Promise<Database> {
-  const schema = await readFile(new URL('./schema.sql', import.meta.url), 'utf8')
   if (!url) {
     const db = new PGlite(directory)
-    await db.exec(schema)
+    try { await db.transaction(tx=>migrate(tx,script=>tx.exec(script))) }
+    catch(error){await db.close();throw error}
     return {transaction: fn => db.transaction(tx => fn(tx)), close: () => db.close()}
   }
   const pool = new pg.Pool({ connectionString: url, max: 8, connectionTimeoutMillis: 5000 })
@@ -34,9 +34,7 @@ export async function database(directory?: string, url?: string): Promise<Databa
     },
     close: () => pool.end()
   }
-  await result.transaction(async sql => {
-    await sql.query('SELECT pg_advisory_xact_lock(236184)')
-    await sql.query(schema)
-  })
+  try { await result.transaction(sql=>migrate(sql,script=>sql.query(script))) }
+  catch(error){await pool.end();throw error}
   return result
 }

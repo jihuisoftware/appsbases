@@ -21,6 +21,7 @@ export function TeamBoard() {
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState('')
   const [invite,setInvite] = useState('')
+  const [passwordOpen,setPasswordOpen]=useState(false)
   const [create,setCreate] = useState(false)
   const [importing,setImporting] = useState(false)
   const [report,setReport]=useState<TeamReport|null>(null)
@@ -45,7 +46,7 @@ export function TeamBoard() {
   const syncing=useRef(false)
 
   function clearPrivate(){
-    setBoard(null);setHistory(null);setInvite('');setReport(null);setCreate(false);setImporting(false)
+    setPasswordOpen(false);setBoard(null);setHistory(null);setInvite('');setReport(null);setCreate(false);setImporting(false)
     setEdit(null);setQuery('');setOwner('');setDeadline('');setNotice('');retryKeys.current.clear()
     account.current='';revision.current='';dragging.current=null;focusTarget.current='';setSyncError(false)
     sequence.current++
@@ -151,7 +152,7 @@ export function TeamBoard() {
 
   if(!ready)return <p role="status">正在连接团队服务…</p>
   const alert=error && <p role="alert">{error}</p>
-  if(!board)return <>{alert}<AccountForm onSignedIn={load}/></>
+  if(!board)return <>{notice && <p role="status">{notice}</p>}{alert}<AccountForm onSignedIn={load}/></>
   const latest=edit && board.tasks.find(t=>t.id===edit.original.id)
   const editable=board.user.can_edit
   const keyword=query.trim().toLowerCase()
@@ -173,12 +174,30 @@ export function TeamBoard() {
         {report && <button onClick={()=>setReport(null)}>收起简报</button>}
         {editable && <button disabled={busy} aria-expanded={importing} onClick={()=>setImporting(!importing)}>导入本机任务</button>}
         {editable && <button disabled={busy} className="primary" onClick={()=>setCreate(!create)}>{create?'取消新建':'新建团队任务'}</button>}
+        <button disabled={busy} aria-expanded={passwordOpen} onClick={()=>{setError('');setPasswordOpen(!passwordOpen)}}>{passwordOpen?'取消改密':'修改密码'}</button>
         <button disabled={busy} onClick={()=>void perform(async()=>{await request('/logout','POST',{});clearPrivate()})}>退出登录</button>
       </div>
     </div>
     {!edit && alert}
     {syncError && <p role="status">自动刷新暂时失败，正在显示上次读取的看板。连接恢复后会重试。</p>}
     <p role="status">{notice}</p>
+    {passwordOpen && <form className="editor panel" onSubmit={e=>{
+      e.preventDefault()
+      const {currentPassword,newPassword,repeat}=fields(e.currentTarget)
+      if(newPassword!==repeat){setError('两次输入的新密码不一致');return}
+      void perform(async()=>{
+        await request('/password','POST',{actorId:board.user.id,currentPassword,newPassword})
+        clearPrivate()
+        setNotice('密码已更新，所有设备已退出。请使用新密码登录。')
+      })
+    }}>
+      <h3>修改密码</h3>
+      <p>更改后所有设备都需要重新登录，请先保存未提交的内容。</p>
+      <label>原密码<input name="currentPassword" type="password" autoComplete="current-password" required maxLength={256}/></label>
+      <label>新密码（至少 12 位）<input name="newPassword" type="password" autoComplete="new-password" required minLength={12} maxLength={256}/></label>
+      <label>确认新密码<input name="repeat" type="password" autoComplete="new-password" required minLength={12} maxLength={256}/></label>
+      <button className="primary" disabled={busy}>更新密码并退出</button>
+    </form>}
     {importing && editable && <TaskImport key={board.user.id} user={board.user} team={board.team} members={board.members}
       tasks={board.tasks} busy={busy} perform={perform} refresh={load} close={()=>setImporting(false)}/>}
     {create && editable && <form className="editor panel" onSubmit={e=>{
@@ -187,7 +206,7 @@ export function TeamBoard() {
       void perform(()=>saveTask(data))
     }}><label>任务名称<input disabled={busy} name="title" autoFocus maxLength={140} required/></label>
       <div className="form-grid"><label>负责人<select disabled={busy} name="assignee"><option value="">待指派</option>
-        {board.members.filter(m=>m.can_edit).map(m=><option key={m.id} value={m.id}>{memberName(board.members,m.id)}</option>)}</select></label>
+        {board.members.filter(m=>m.can_edit && !m.disabled).map(m=><option key={m.id} value={m.id}>{memberName(board.members,m.id)}</option>)}</select></label>
       <label>截止日期<input disabled={busy} type="date" name="due"/></label></div>
       <button className="primary" disabled={busy}>保存团队任务</button>
     </form>}
@@ -245,11 +264,23 @@ export function TeamBoard() {
       void perform(async()=>{const result=await request<{invite:string}>('/invitations','POST',{canEdit:data.role==='member'});setInvite(result.invite)})
     }}><label>邀请身份<select name="role"><option value="supervisor">主管（只读）</option><option value="member">成员（可编辑）</option></select></label><button disabled={busy}>生成一次性邀请码</button></form>
     {invite && <label>邀请码（24 小时内有效）<input readOnly value={invite} onFocus={e=>e.currentTarget.select()}/></label>}
-    <ul>{board.members.map(m=><li key={m.id}>{m.name} · {m.admin ? '管理员' : m.can_edit ? '可编辑' : '只读'} {!m.admin && <button disabled={busy} onClick={()=>perform(async()=>{
+    <ul className="member-list">{board.members.map(m=><li key={m.id}><strong>{memberName(board.members,m.id)}</strong>
+    <span>{m.admin ? '管理员' : m.can_edit ? '可编辑' : '只读'}</span> {!m.admin && !m.disabled && <button disabled={busy} onClick={()=>perform(async()=>{
       await request('/members/'+m.id,'PATCH',{canEdit:!m.can_edit});await load()
     })}>{m.can_edit ? '撤销编辑权' : '授予编辑权'}</button>}
-    {board.editorial && <label>作品权限<select value={m.editorial_role} disabled={busy} onChange={e=>{
+    {board.editorial && !m.disabled && <label>作品权限<select value={m.editorial_role} disabled={busy} onChange={e=>{
       const role=e.target.value;void perform(async()=>{await request('/members/'+m.id+'/editorial','PATCH',{role});await load()})
-    }}><option value="none">无</option><option value="editor">编辑者</option><option value="publisher">发布负责人</option></select></label>}</li>)}</ul></details>}
+    }}><option value="none">无</option><option value="editor">编辑者</option><option value="publisher">发布负责人</option></select></label>}
+    {!m.admin && <button disabled={busy} onClick={()=>{
+      const action=m.disabled?'恢复':'停用'
+      const effect=m.disabled?'成员将可按原权限重新登录。':'所有设备将退出，原任务和档案保留。'
+      if(!window.confirm(action+'成员「'+memberName(board.members,m.id)+'」？'+effect))return
+      void perform(async()=>{
+        await request('/members/'+m.id+'/status','PATCH',{actorId:board.user.id,disabled:!m.disabled})
+        await load()
+        setNotice('已'+action+'成员 '+m.name)
+      })
+    }}>{m.disabled?'恢复成员':'停用成员'}</button>}
+    </li>)}</ul></details>}
   </section>
 }

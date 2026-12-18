@@ -1,6 +1,7 @@
 """Exercise the release build behind TLS and recover an isolated PostgreSQL database."""
 import json
 import hashlib
+from concurrent.futures import ThreadPoolExecutor
 import os
 import re
 import shutil
@@ -74,7 +75,7 @@ def rehearse(temp, cleanup):
     def database_url(name):
         return "postgresql://pilot_app@localhost/" + name + "?" + urlencode({"host": str(temp)})
 
-    for i, suite in enumerate(["operations", "task-import", "publications", "rate-limit", "pets", "media", "hosted-agent", "feedback"]):
+    for i, suite in enumerate(["accounts", "operations", "task-import", "publications", "rate-limit", "pets", "media", "hosted-agent", "feedback"]):
         name = f"suite_{i}"
         run(["createdb", "--owner=pilot_app", name], env)
         run(["node", "--experimental-strip-types", "--test", f"server/{suite}.test.ts"],
@@ -167,11 +168,14 @@ http {{
     assert len(sample) == 16 and headers.get_content_type() == "video/mp4"
     request("/not-a-registered-route", expected=404)
 
+    error_log = temp / "api-errors.log"
+    errors = cleanup.enter_context(error_log.open("a"))
     def start_api(name, bootstrap=False, state="state"):
         args = ["node", "--experimental-strip-types", "server/start.ts"]
         if bootstrap:
             args.append("--bootstrap")
-        process = subprocess.Popen(args, cwd=ROOT, env={**env, "NODE_ENV": "production",
+        process = subprocess.Popen(args, cwd=ROOT, stderr=errors, env={**env, "NODE_ENV": "production", "APPSBASES_RELEASE":"stage",
+            "APPSBASES_PILOT_METRICS":"1",
             "DATABASE_URL": database_url(name), "APPSBASES_ORIGINS": origin,
             "APPSBASES_API_PORT": str(api_port), "APPSBASES_TRUST_PROXY":"1", "APPSBASES_STATE": str(temp/state)})
         cleanup.callback(stop, process)
@@ -400,12 +404,55 @@ http {{
     request(share,"HEAD",expected=404)
     assert request(pub)[0] == []
     assert request(pub+"?limit=3")[0] == []
+    # Local fault injection and alert correlation, without sending notifications.
     run(stop_pg,env)
+    failure, headers = request(ops+"tasks","POST",{"title":"模拟中断写入","requestId":str(uuid4())},admin,500)
+    request_id = headers["X-Request-Id"]
+    assert failure["requestId"] == request_id
+    log = error_log.read_text()
+    assert "模拟中断写入" not in log and password not in log
+    assert any(row["requestId"] == request_id and row["release"] == "stage" and row["status"] == 500
+               for row in (json.loads(line) for line in log.splitlines() if line.startswith('{"event":"api_error"')))
     assert request("/api/health/live")[0] == {"ok": True}
     request("/api/health/ready",expected=503)
     run(start_pg,env)
     assert request("/api/health/ready")[0] == {"ok": True}
     assert request(ops+"board",cookie=admin)[0]["tasks"][0]["id"] == task
+    # Seven independent handoffs in an isolated restored DB, not seven elapsed days.
+    assert len(request(ops+"board",cookie=reader)[0]["tasks"]) == 1
+    request(ops+"members/"+reader_id,"PATCH",{"canEdit":True},admin)
+    times = []
+    def poll(cookie):
+        started = time.monotonic()
+        current = request(ops+"board",cookie=cookie)[0]
+        times.append((time.monotonic()-started)*1000)
+        return current
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for i in range(7):
+            entry = {"title":"模拟交接 "+str(i),"requestId":str(uuid4()),"assignee":reader_id}
+            new_id = request(ops+"tasks","POST",entry,admin)[0]["id"]
+            path = ops+"tasks/"+new_id
+            edit = {"stage":"已完成","requestId":str(uuid4()),"version":1}
+            writes = [pool.submit(request,path,"PATCH",edit,reader) for _ in range(2)]
+            reads = [pool.submit(poll,cookie) for cookie in [admin,reader]]
+            assert all(w.result()[0]["version"]==2 for w in writes)
+            for read, cookie in zip(reads,[admin,reader]):
+                marker=read.result()["revision"]
+                board=request(ops+"board?after="+marker,cookie=cookie)[0]
+                if "unchanged" in board:
+                    board=read.result()
+                assert next(t for t in board["tasks"] if t["id"]==new_id)["version"]==2
+            assert len(request(path+"/history",cookie=admin)[0]) == 2
+            assert f"已完成 {i+2} 项" in request(ops+"report",cookie=admin)[0]["text"]
+    request(ops+"members/"+reader_id,"PATCH",{"canEdit":False},admin)
+    log=error_log.read_text()
+    metrics=[json.loads(line) for line in log.splitlines() if line.startswith('{"event":"team_request"')]
+    assert sum(row["replayed"] for row in metrics) >= 7
+    assert any(row["conflict"] and row["status"] == 409 for row in metrics)
+    assert any(row["operation"] == "report" and row["durationMs"] >= 0 for row in metrics)
+    assert any(row["requestId"] == request_id and row["status"] == 500 for row in metrics)
+    assert "模拟交接" not in log and "模拟中断写入" not in log and password not in log
+    print(f"模拟 7 轮交接，14 次并发看板读取最大耗时 {max(times):.1f} ms，重复写入、版本与简报核对通过，失败写入可关联日志。")
     print(f"样本备份 {archive.stat().st_size} 字节，创建新库并还原用时 {restore_seconds:.2f} 秒。")
     print("通过：真实 PostgreSQL、HTTPS、构建产物、独立还原、会话失效、权限与历史、草稿隔离和撤回。")
 

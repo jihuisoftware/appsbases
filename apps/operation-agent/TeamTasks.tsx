@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import {stages,type TaskHistory,type TeamTask,type TeamReport,type Stage} from '../../shared/operations'
 import './team.css'
 
-export type Member={id:string,name:string,can_edit:boolean,admin:boolean,editorial_role:string}
+export type Member={id:string,name:string,can_edit:boolean,admin:boolean,editorial_role:string,disabled:boolean}
 type Draft=Pick<TeamTask,'title'|'assignee'|'due'|'stage'>
 const labels={title:'任务名称',assignee:'负责人',due:'截止日期',stage:'状态'}
 const keys=Object.keys(labels) as (keyof Draft)[]
@@ -12,7 +12,7 @@ export function memberName(members:Member[],id:string){
   const member=members.find(person=>person.id===id)
   if(!member)return '原成员'
   const duplicate=members.some(other=>other.id!==id && other.name===member.name)
-  return duplicate?member.name+' · '+id.slice(-8):member.name
+  return (duplicate?member.name+' · '+id.slice(-8):member.name)+(member.disabled?'（已停用）':'')
 }
 
 export function TaskEditor({original,latest,initialStage,members,busy,error,save,close,clearError}:{
@@ -30,8 +30,8 @@ export function TaskEditor({original,latest,initialStage,members,busy,error,save
   const remote=keys.filter(key=>base[key]!==latest[key])
   const conflict=latest.version!==base.version
   const disputed=remote.filter(key=>changed.includes(key) && draft[key]!==latest[key])
-  const eligible=members.filter(m=>m.can_edit || m.id===draft.assignee)
-  const invalidOwner=draft.assignee && draft.assignee!==base.assignee && !members.some(m=>m.id===draft.assignee && m.can_edit)
+  const eligible=members.filter(m=>m.can_edit && !m.disabled || m.id===draft.assignee)
+  const invalidOwner=draft.assignee && draft.assignee!==base.assignee && !members.some(m=>m.id===draft.assignee && m.can_edit && !m.disabled)
   useEffect(()=>{
     const el=dialog.current!
     el.showModal()
@@ -65,7 +65,7 @@ export function TaskEditor({original,latest,initialStage,members,busy,error,save
         <label>任务名称<input required value={draft.title} maxLength={140} onChange={e=>setDraft({...draft,title:e.target.value})}/></label>
         <div className="form-grid"><label>负责人<select value={draft.assignee} onChange={e=>setDraft({...draft,assignee:e.target.value})}>
           <option value="">待指派</option>
-          {eligible.map(m=><option key={m.id} value={m.id} disabled={!m.can_edit}>{memberName(members,m.id)}{!m.can_edit?'（已转只读）':''}</option>)}
+          {eligible.map(m=><option key={m.id} value={m.id} disabled={!m.can_edit || m.disabled}>{memberName(members,m.id)}{!m.disabled && !m.can_edit?'（已转只读）':''}</option>)}
         </select></label>
         <label>截止日期<input type="date" value={draft.due} onChange={e=>setDraft({...draft,due:e.target.value})}/></label></div>
         <label>状态<select value={draft.stage} onChange={e=>setDraft({...draft,stage:e.target.value as Stage})}>

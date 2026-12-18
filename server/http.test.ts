@@ -15,6 +15,12 @@ test('HTTP 会话、匿名撤回、跨会话协作和重启持久化',{timeout:4
     const cp=spawn(process.execPath,['--experimental-strip-types','server/start.ts','--bootstrap'],{
       env:{...process.env,NODE_ENV:'test',APPSBASES_STATE:state,DATABASE_URL:'',APPSBASES_API_PORT:'0',APPSBASES_ORIGINS:'http://127.0.0.1:5173',APPSBASES_HOMEPAGE_PATH:'/portfolio/'},stdio:['ignore','pipe','pipe']
     })
+    let diagnostic=''
+    cp.stderr.on('data',chunk=>{
+      const message=chunk.toString()
+      const code=message.match(/\b(?:E[A-Z]{3,}|ERR_[A-Z_]+)\b/)?.[0]
+      if(code)diagnostic=code
+    })
     child=cp
     await new Promise<void>((resolve,reject)=>{
       cp.stdout.on('data',data=>{
@@ -22,7 +28,7 @@ test('HTTP 会话、匿名撤回、跨会话协作和重启持久化',{timeout:4
         if(match){base=match[1];resolve()}
       })
       cp.once('error',reject)
-      cp.once('exit',code=>reject(Error('服务启动中止 '+code)))
+      cp.once('exit',code=>reject(Error('服务启动中止 '+code+' '+diagnostic)))
     })
   }
   async function stop() {

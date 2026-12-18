@@ -4,12 +4,12 @@
 
 ## 首次在本机运行
 
-以下命令使用 Bash，已核对的环境为 Node.js 22.23.1 和 npm 10.9.8。本地开发默认使用内嵌的 PGlite 数据库，首次安装 npm 依赖时需要联网。
+命令均从项目根目录执行，已在 macOS arm64、Node.js 22.23.2 和 npm 10.9.8 验证。使用 nvm 时，首次可运行 `nvm install` 安装 [.nvmrc](.nvmrc) 指定的版本。未使用 nvm 时，先确认 Node 版本符合 [package.json](package.json)，跳过 `nvm use`。本地开发默认使用内嵌的 PGlite 数据库，首次安装 npm 依赖时需要联网。
 
 **终端一**　进入项目根目录，安装锁文件中的依赖，再启动 API 并生成首次管理员邀请。
 
 ```bash
-cd /home/jh/code/web/APPSBASES.com
+nvm use
 npm ci
 npm run api -- --bootstrap
 ```
@@ -19,7 +19,7 @@ npm run api -- --bootstrap
 **终端二**　从同一目录启动官网和全部子平台。
 
 ```bash
-cd /home/jh/code/web/APPSBASES.com
+nvm use
 npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
@@ -32,6 +32,12 @@ npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 3. 首个账号成为团队管理员。在“团队成员与邀请”中可以邀请其他成员，也可以指定个人主页的作品编辑者和发布负责人。以后用登录名和密码登录。
 
 如果首次邀请已过期且还没有注册任何账号，停止 API，再执行 `npm run api -- --bootstrap` 获取新邀请。
+
+### 修改密码、停用与恢复成员
+
+在团队看板选择“修改密码”，输入原密码和两次新密码。新密码须与原密码不同，长度为 12 至 256 位。确认后当前设备和其他设备的旧会话均失效，所有应用需重新登录。请先保存草稿。忘记密码时联系试点管理员，当前版本未开放自助重置。
+
+管理员展开“团队成员与邀请”，选择普通成员的“停用成员”并确认。停用会注销该账号的会话、作废播放凭证并中断正在执行的托管对话。已交付到设备的内容仍可能显示。原有任务、作品、私人数据和权限保留，不能再指派新任务。恢复前核对权限，点击“恢复成员”后由成员重新登录。管理员账号不参与此操作。
 
 ### 停止与再次启动
 
@@ -155,7 +161,13 @@ npm run api
 
 先应用日期或活动筛选，再选择是否包含照片并生成 JSON 文件。下载内容固定为生成时的快照。试点每个账号可同时保留五份导出，每份链接有效 15 分钟。超过 10,000 条或预计内容超过 8 MiB 时，请缩小日期范围。该 JSON 用于保存和核对私人日常。
 
+## 数据升级
+
+API 启动时在一个事务中检查 `schema_migrations`，按序执行待升级项。首次升级已有站点前备份数据库与私有媒体。本机 PGlite 应先停止服务并备份整个私有状态目录。原生 PostgreSQL 参见[备份与恢复](plan/实施/02-数据库与网关验收.md#备份与恢复)。已执行的 [schema.sql](server/schema.sql) 和迁移文件保持不变，后续在 `server/migrations/` 添加编号 SQL，并追加到 [迁移清单](server/migrations.ts)。启动时若发现校验不一致，先核对部署文件和版本，保留数据库原有记录。
+
 ## 测试、构建与本地预览
+
+完成依赖安装后，运行 `npm run check` 可依次执行测试、整站构建、五个独立构建及 Chrome 回归。单独执行 `npm run test:browser` 前先运行 `npm run build`。浏览器测试使用本机 Chrome 和独立临时会话，也可通过 `CHROME_PATH` 指定 Chromium 可执行文件。使用 `npm run bench:board` 对比本机看板全量读取及未变化请求。各项结果及试用指标见[隔离验收记录](plan/实施/04-本地与隔离验收记录.md)。
 
 从项目根目录运行以下命令。测试会创建独立的临时数据库，HTTP 测试需要能够监听本机回环端口。
 
@@ -176,7 +188,7 @@ npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
 
 ## PostgreSQL 与 HTTPS 验收
 
-如需验证生产模式，请使用 `npm run test:stage`。该命令在 Linux 上临时创建 PostgreSQL、HTTPS 网关和独立恢复库，完成后自动关闭。工具依赖、Nginx 配置和备份恢复命令见[数据库与网关验收](plan/实施/02-数据库与网关验收.md)。
+如需验证生产模式，请使用 `npm run test:stage`。该命令可在具备相关工具的 Linux 或 macOS 上临时创建 PostgreSQL、HTTPS 网关和独立恢复库，完成后自动关闭。工具依赖、Nginx 配置和备份恢复命令见[数据库与网关验收](plan/实施/02-数据库与网关验收.md)。
 
 ## 常见启动问题
 

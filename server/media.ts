@@ -38,7 +38,7 @@ async function desk(sql:Sql,user:Account,root:string) {
       throw error
     })
     for(const p of packages) if(p.isDirectory() && uuid.test(p.name)) assets.push(await assetInfo(root,user.team_id,p.name))
-    members=(await sql.query('SELECT id,display_name AS name FROM accounts WHERE team_id=$1 ORDER BY display_name,id',[user.team_id])).rows
+    members=(await sql.query('SELECT id,display_name AS name FROM accounts WHERE team_id=$1 AND NOT disabled ORDER BY display_name,id',[user.team_id])).rows
   }
   const {rows:bookmarks}=await sql.query('SELECT id,title,url,hls FROM media_bookmarks WHERE actor=$1 ORDER BY title,id',[user.id])
   return {user:{id:user.id,team_id:user.team_id,name:user.display_name,admin:user.admin},items,assets,members,bookmarks}
@@ -49,7 +49,7 @@ async function metadata(sql:Sql,user:Account,body:Body,root:string) {
   const viewer=body.viewer || null
   if(viewer) {
     requireValue(typeof viewer==='string' && uuid.test(viewer),400,'观看者无效')
-    requireValue((await sql.query('SELECT id FROM accounts WHERE id=$1 AND team_id=$2',[viewer,user.team_id])).rows.length,400,'请选择本团队账号')
+    requireValue((await sql.query('SELECT id FROM accounts WHERE id=$1 AND team_id=$2 AND NOT disabled FOR SHARE',[viewer,user.team_id])).rows.length,400,'请选择本团队账号')
   }
   const until=body.until || null
   if(until)requireValue(typeof until==='string' && Number.isFinite(Date.parse(until)) && new Date(until).toISOString()===until,400,'授权截止时间无效')

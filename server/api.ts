@@ -5,7 +5,7 @@ import {stages,teamReport,type TaskSnapshot,type TeamTask,type BoardTask} from '
 import { taskIssue, validSource } from '../shared/task-transfer.ts'
 
 type Body = Record<string, unknown>
-type Result = { data: unknown, cookie?: string }
+type Result = { data: unknown, cookie?: string, replayed?: boolean }
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 function field(body: Body, name: string, max: number) {
   const value = body[name]
@@ -38,7 +38,7 @@ async function signIn(sql: Sql, path: string, body: Body): Promise<Result> {
       [id,invite.team_id,login,name,await hashPassword(password),invite.admin,invite.can_edit])
     requireValue(created.rows.length,409,'此登录名已使用')
   } else {
-    const {rows} = await sql.query<{id:string,password_hash:string}>('SELECT id,password_hash FROM accounts WHERE login=$1',[login])
+    const {rows} = await sql.query<{id:string,password_hash:string}>('SELECT id,password_hash FROM accounts WHERE login=$1 AND NOT disabled FOR SHARE',[login])
     requireValue(await matches(password,rows[0]?.password_hash),401,'登录名或密码错误')
     id = rows[0].id
   }
@@ -54,18 +54,52 @@ async function teamTasks(sql:Sql,team:string){
   return result.rows
 }
 
-async function board(sql: Sql, actor: Account) {
-  const team = [actor.team_id]
-  const {rows:members} = await sql.query('SELECT id,display_name AS name,can_edit,admin,editorial_role FROM accounts WHERE team_id=$1 ORDER BY display_name,id',team)
+async function board(sql:Sql,actor:Account,after:string|null){
+  const team=[actor.team_id]
+  const {rows:[info]}=await sql.query<{name:string,editorial:boolean,board_version:string}>(
+    'SELECT name,editorial,board_version FROM teams WHERE id=$1',team)
+  const revision=digest(JSON.stringify([actor,info]))
+  if(after===revision)return {unchanged:true}
+  const {rows:members}=await sql.query(`SELECT id,display_name AS name,can_edit,admin,editorial_role,disabled
+    FROM accounts WHERE team_id=$1 ORDER BY display_name,id`,team)
   const tasks=await teamTasks(sql,actor.team_id)
-  const {rows} = await sql.query<{name:string,editorial:boolean}>('SELECT name,editorial FROM teams WHERE id=$1',team)
-  return {user:actor,team:rows[0].name,editorial:rows[0].editorial,members,tasks}
+  return {user:actor,team:info.name,editorial:info.editorial,members,tasks,revision}
+}
+
+async function changePassword(sql:Sql,user:Account,body:Body):Promise<Result>{
+  requireValue(body.actorId===user.id,409,'登录账号已变化，请刷新')
+  const {currentPassword,newPassword}=body
+  requireValue(typeof currentPassword==='string' && currentPassword.length<=256,400,'请填写原密码')
+  requireValue(typeof newPassword==='string' && newPassword.length>=12 && newPassword.length<=256,400,'新密码需为 12 至 256 位')
+  requireValue(currentPassword!==newPassword,400,'新密码不能与原密码相同')
+  const {rows}=await sql.query<{password_hash:string}>('SELECT password_hash FROM accounts WHERE id=$1',[user.id])
+  requireValue(await matches(currentPassword,rows[0].password_hash),400,'原密码错误')
+  await sql.query('UPDATE accounts SET password_hash=$2 WHERE id=$1',[user.id,await hashPassword(newPassword)])
+  await sql.query('DELETE FROM sessions WHERE account_id=$1',[user.id])
+  return {data:{ok:true},cookie:''}
+}
+
+async function setDisabled(sql:Sql,user:Account,id:string,body:Body){
+  requireValue(user.admin,403,'需要团队管理员权限')
+  requireValue(body.actorId===user.id,409,'登录账号已变化，请刷新')
+  requireValue(typeof body.disabled==='boolean',400,'请选择成员状态')
+  requireValue(id!==user.id,403,'不能停用自己')
+  const result=await sql.query(`UPDATE accounts SET disabled=$3
+    WHERE id=$1 AND team_id=$2 AND NOT admin RETURNING id`,[id,user.team_id,body.disabled])
+  requireValue(result.rows.length,404,'可管理的成员不存在')
+  if(body.disabled){
+    await sql.query('DELETE FROM sessions WHERE account_id=$1',[id])
+    await sql.query('DELETE FROM media_leases WHERE actor=$1',[id])
+    await sql.query(`UPDATE hosted_runs SET status='interrupted',revision=revision+1,finished_at=now()
+      WHERE owner=$1 AND status='running'`,[id])
+  }
+  return {data:{ok:true}}
 }
 
 async function checkAssignee(sql:Sql,team:string,value:unknown){
   if(value==='' || value==null)return null
   requireValue(typeof value==='string' && uuid.test(value),400,'负责人无效')
-  const member=await sql.query('SELECT id FROM accounts WHERE team_id=$1 AND id=$2 AND can_edit FOR SHARE',[team,value])
+  const member=await sql.query('SELECT id FROM accounts WHERE team_id=$1 AND id=$2 AND can_edit AND NOT disabled FOR SHARE',[team,value])
   requireValue(member.rows.length,400,'请选择本团队可编辑的成员')
   return value
 }
@@ -101,7 +135,7 @@ async function changeTask(sql: Sql, actor: Account, body: Body, taskId?: string)
   if (!claim.rows.length) {
     const {rows} = await sql.query<{payload:string,result:unknown}>('SELECT payload,result FROM task_requests WHERE actor=$1 AND key=$2',[actor.id,key])
     requireValue(rows[0].payload === signature,409,'该请求编号已用于其他操作')
-    return rows[0].result
+    return {data:rows[0].result,replayed:true}
   }
   let version = 1
   const id = taskId ?? randomUUID()
@@ -130,7 +164,7 @@ async function changeTask(sql: Sql, actor: Account, body: Body, taskId?: string)
   await recordEvent(sql,id,actor.id,before)
   const result = {id,version}
   await sql.query('UPDATE task_requests SET result=$3::jsonb WHERE actor=$1 AND key=$2',[actor.id,key,JSON.stringify(result)])
-  return result
+  return {data:result,replayed:false}
 }
 
 async function importTask(sql: Sql, actor: Account, body: Body) {
@@ -160,16 +194,17 @@ export async function api(db: Database, method: string, path: string, body: Body
       await sql.query('DELETE FROM sessions WHERE digest=$1',[digest(value)])
       return {data:{ok:true},cookie:''}
     }
-    const user = await currentAccount(sql,cookie,method !== 'GET')
+    // A single snapshot binds the marker to the exact members, permissions and tasks returned.
+    const readingBoard=method==='GET' && path==='/board'
+    if(readingBoard)await sql.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
+    const passwordChange=method==='POST' && path==='/password'
+    const user=await currentAccount(sql,cookie,passwordChange?'update':method!=='GET')
+    if(passwordChange)return changePassword(sql,user,body)
+    if(readingBoard)return {data:await board(sql,user,after)}
     if(method==='GET' && path==='/report'){
       const {rows}=await sql.query<{name:string}>('SELECT name FROM teams WHERE id=$1',[user.team_id])
       const tasks=await teamTasks(sql,user.team_id)
       return {data:{...teamReport(tasks,rows[0].name,new Date()),actorId:user.id}}
-    }
-    if (method === 'GET' && path === '/board'){
-      const current=await board(sql,user)
-      const revision=digest(JSON.stringify(current))
-      return {data:after===revision?{unchanged:true}:{...current,revision}}
     }
     if (method === 'POST' && path === '/imports') return {data:await importTask(sql,user,body)}
     if (method === 'POST' && path === '/invitations') {
@@ -179,24 +214,27 @@ export async function api(db: Database, method: string, path: string, body: Body
     }
     const [,resource,id,action] = path.split('/')
     if (id) requireValue(uuid.test(id),404,'资源不存在')
+    if(method==='PATCH' && resource==='members' && id && path==='/members/'+id+'/status'){
+      return setDisabled(sql,user,id,body)
+    }
     if (method==='PATCH' && resource==='members' && id && path==='/members/'+id+'/editorial') {
       requireValue(user.admin,403,'需要团队管理员权限')
       const team=await sql.query('SELECT id FROM teams WHERE id=$1 AND editorial',[user.team_id])
       requireValue(team.rows.length,403,'当前团队无站点内容管理权限')
       requireValue(['none','editor','publisher'].includes(String(body.role)),400,'编辑角色无效')
-      const member=await sql.query('UPDATE accounts SET editorial_role=$3 WHERE id=$1 AND team_id=$2 RETURNING id',[id,user.team_id,body.role])
+      const member=await sql.query('UPDATE accounts SET editorial_role=$3 WHERE id=$1 AND team_id=$2 AND NOT disabled RETURNING id',[id,user.team_id,body.role])
       requireValue(member.rows.length,404,'成员不存在')
       return {data:{ok:true}}
     }
     if (method === 'PATCH' && resource === 'members' && id && path === '/members/'+id) {
       requireValue(user.admin,403,'需要团队管理员权限')
       requireValue(typeof body.canEdit === 'boolean',400,'请选择成员权限')
-      const {rows} = await sql.query('UPDATE accounts SET can_edit=$3 WHERE id=$1 AND team_id=$2 AND NOT admin RETURNING id',[id,user.team_id,body.canEdit])
+      const {rows} = await sql.query('UPDATE accounts SET can_edit=$3 WHERE id=$1 AND team_id=$2 AND NOT disabled AND NOT admin RETURNING id',[id,user.team_id,body.canEdit])
       requireValue(rows.length,404,'可管理的成员不存在')
       return {data:{ok:true}}
     }
-    if (method === 'POST' && path === '/tasks') return {data:await changeTask(sql,user,body)}
-    if (method === 'PATCH' && resource === 'tasks' && id && path === '/tasks/'+id) return {data:await changeTask(sql,user,body,id)}
+    if (method === 'POST' && path === '/tasks') return changeTask(sql,user,body)
+    if (method === 'PATCH' && resource === 'tasks' && id && path === '/tasks/'+id) return changeTask(sql,user,body,id)
     if (method === 'GET' && resource === 'tasks' && id && action === 'history' && path === '/tasks/'+id+'/history') {
       const result = await sql.query(`SELECT e.version,e.stage,a.display_name AS actor,e.occurred_at AS time,e.before_task AS "before",e.after_task AS "after",
         CASE WHEN e.version=1 AND t.import_key IS NOT NULL THEN 'import' WHEN e.version=1 THEN 'create' ELSE 'update' END AS action

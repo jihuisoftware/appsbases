@@ -10,7 +10,10 @@
     "test:operations": "node --experimental-strip-types --test server/operations.test.ts",
     "test:stage": "npm run build && python3 scripts/rehearse-stage.py",
     "test:ui": "node scripts/hosted-chat.test.mjs && node scripts/directory.test.mjs && node --experimental-strip-types scripts/team-board.test.mjs && node --experimental-strip-types scripts/private-pets.test.mjs",
-    "test": "node --experimental-strip-types --test server/*.test.ts && npm run test:ui"
+    "test": "node --experimental-strip-types --test server/*.test.ts && npm run test:ui",
+    "test:browser": "node --experimental-strip-types --test scripts/browser.test.mjs",
+    "bench:board": "node --experimental-strip-types scripts/benchmark-board.mjs",
+    "check": "npm test && npm run build && npm run build --workspaces && npm run test:browser"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",
@@ -24,10 +27,14 @@
     "@types/react": "19.2.17",
     "@types/react-dom": "19.2.3",
     "jsdom": "29.1.1",
+    "playwright-core": "^1.62.1",
     "typescript": "6.0.3",
     "vite": "8.1.0"
   },
   "workspaces": [
     "apps/*"
-  ]
+  ],
+  "engines": {
+    "node": "^22.23.0 || >=24"
+  }
 }

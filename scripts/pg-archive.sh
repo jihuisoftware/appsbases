@@ -22,7 +22,7 @@ case "${1:-}" in
     pg_dump --format=custom --no-owner --no-privileges --exclude-table-data=public.pet_exports --exclude-table-data=public.media_leases --file="$temporary"
     pg_restore --list "$temporary" >/dev/null
     # Link only after pg_dump has finished. An existing destination is preserved.
-    ln -T -- "$temporary" "$destination"
+    python3 -c 'import os,sys; os.link(sys.argv[1], sys.argv[2])' "$temporary" "$destination"
     echo "备份完成 $destination"
     ;;
   restore)

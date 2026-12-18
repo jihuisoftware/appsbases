@@ -149,7 +149,7 @@ export function pets(db:Database,method:string,path:string,body:Body,cookie:stri
   return db.transaction(async sql=>{
     const exporting=method==='POST' && path.endsWith('/exports')
     if (exporting) await sql.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
-    const user=await currentAccount(sql,cookie)
+    const user=await currentAccount(sql,cookie,method!=='GET')
     if (method!=='GET') requireValue(body.ownerId===user.id,409,'登录账号已变化，请重新打开私人档案')
     if (path==='/') {
       if (method==='GET') {

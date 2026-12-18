@@ -7,7 +7,7 @@ import type {BoardTask} from '../../shared/operations'
 type Props = {
   user: {id:string, team_id:string, display_name:string}
   team: string
-  members: {id:string, name:string, can_edit:boolean}[]
+  members: {id:string, name:string, can_edit:boolean, disabled:boolean}[]
   tasks: {import_source:string | null, import_key:string | null}[]
   busy: boolean
   perform: (action:()=>Promise<void>)=>Promise<void>
@@ -83,7 +83,7 @@ export function TaskImport({user, team, members, tasks, busy, perform, refresh, 
           onChange={e=>choose(task.id,e.target.checked ? '' : null)}/>{title}</label>
         <p>{task.stage} · {task.due || '未设截止日'} · 原负责人：{task.owner || '未填写'}</p>
         {checked && <label>团队负责人<select disabled={busy} value={selected.get(task.id)} onChange={e=>choose(task.id,e.target.value)}>
-          <option value="">待指派</option>{members.filter(m=>m.can_edit).map(m=><option key={m.id} value={m.id}>{m.name}</option>)}
+          <option value="">待指派</option>{members.filter(m=>m.can_edit && !m.disabled).map(m=><option key={m.id} value={m.id}>{m.name}</option>)}
         </select></label>}
       </div>
     })}

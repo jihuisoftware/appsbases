@@ -21,3 +21,11 @@
   .team-board .task-filters label:first-child { flex-basis:100% }
   .team-board :is(button,select,input) { min-height:44px }
 }
+.member-list { list-style:none; padding:0 }
+.member-list li { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:16px 0; border-top:1px solid var(--line) }
+.member-list strong { flex:1 1 10rem; min-width:0; overflow-wrap:anywhere }
+.member-list label { display:flex; align-items:center; gap:8px }
+@media (max-width:540px) {
+  .member-list strong { flex-basis:100% }
+  .member-list label { width:100% }
+}

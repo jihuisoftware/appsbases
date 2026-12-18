@@ -12,7 +12,7 @@ import {media,deliverMedia} from './media.ts'
 import {agentArchive} from './agent-archive.ts'
 import {hostedConfig,hostedService} from './hosted-agent.ts'
 import {api,TaskConflict} from './api.ts'
-import { digest, Failure, issueInvite, requireValue } from './auth.ts'
+import { cleanupExpired, digest, Failure, issueInvite, requireValue } from './auth.ts'
 import { clientAddress, countLoginAttempt } from './rate-limit.ts'
 
 const production = process.env.NODE_ENV === 'production'
@@ -51,22 +51,33 @@ if (process.argv.includes('--bootstrap')) {
 }
 const trustProxy = process.env.APPSBASES_TRUST_PROXY === '1'
 const sweep = setInterval(() => {
-  void db.transaction(async sql => {
-    await sql.query("DELETE FROM login_limits WHERE starts_at <= now() - interval '10 minutes'")
-    await sql.query('DELETE FROM pet_exports WHERE expires_at<=now()')
-    await sql.query("DELETE FROM media_leases WHERE expires_at < now()-interval '1 day'")
-  }).catch(() => console.error('过期数据清理失败'))
+  void db.transaction(cleanupExpired).catch(() => console.error('过期数据清理失败'))
 }, 10 * 60_000).unref()
 
+const metrics=process.env.APPSBASES_PILOT_METRICS==='1'
+const release=process.env.APPSBASES_RELEASE||'local'
 const server = createServer(async (req,res) => {
   res.setHeader('Cache-Control','no-store')
   res.setHeader('Content-Type','application/json; charset=utf-8')
   const requestId = randomUUID()
   res.setHeader('X-Request-Id',requestId)
+  let replayed=false,conflict=false
   try {
     const method = req.method ?? ''
     const url = new URL(req.url ?? '/', 'http://localhost')
     const pathname = url.pathname
+    if(metrics && pathname.startsWith('/api/operations/')){
+      const operation=method==='GET' && pathname==='/api/operations/report'?'report':
+        method==='POST' && pathname==='/api/operations/tasks'?'create':
+        method==='PATCH' && /^\/api\/operations\/tasks\/[a-f0-9-]+$/i.test(pathname)?'update':null
+      if(operation){
+        const start=performance.now()
+        res.once('finish',()=>console.error(JSON.stringify({
+          event:'team_request',time:new Date().toISOString(),release,requestId,operation,
+          status:res.statusCode,durationMs:Math.round(performance.now()-start),replayed,conflict
+        })))
+      }
+    }
     if(pathname.startsWith('/works/') && (method==='GET' || method==='HEAD')){
       await workPage(db,pathname.slice('/works/'.length),req,res,origins,homepagePath)
       return
@@ -106,7 +117,7 @@ const server = createServer(async (req,res) => {
       try { body = JSON.parse(Buffer.concat(parts).toString() || '{}') }
       catch { throw new Failure(400,'JSON 格式无效') }
       requireValue(body && typeof body === 'object' && !Array.isArray(body),400,'需要 JSON 对象')
-      if (path === '/login' || path === '/register') {
+      if (path === '/login' || path === '/register' || path === '/password') {
         await countLoginAttempt(db,clientAddress(req.socket.remoteAddress,req.headers['x-forwarded-for'],trustProxy))
       }
     }
@@ -140,15 +151,20 @@ const server = createServer(async (req,res) => {
       return
     }
     const result = await api(db,method,path,body,req.headers.cookie ?? '',url.searchParams.get('after'))
+    replayed=result.replayed===true
     if (result.cookie !== undefined) {
       res.setHeader('Set-Cookie','appsbases_session='+result.cookie+'; HttpOnly; Path=/api; SameSite=Strict; Max-Age='+(result.cookie ? 604800 : 0)+(production ? '; Secure' : ''))
     }
     res.end(JSON.stringify(result.data))
   } catch (error) {
     if(res.headersSent || res.destroyed){res.destroy();return}
+    conflict=error instanceof TaskConflict
     const expected = error instanceof Failure
     res.statusCode = expected ? error.status : 500
-    if (!expected) console.error('API request failed',requestId,error instanceof Error ? error.name : 'unknown')
+    if (res.statusCode>=500) console.error(JSON.stringify({
+      event:'api_error',requestId,status:res.statusCode,method:req.method,
+      release,error:error instanceof Error ? error.name : 'unknown'
+    }))
     res.end(JSON.stringify({error:expected ? error.message : '服务暂时不可用',requestId,
       latest:error instanceof TaskConflict || error instanceof PetConflict?error.latest:undefined}))
   }

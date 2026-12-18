@@ -42,9 +42,14 @@ test('逐项确认导入、并发去重、原负责人、团队隔离与即时�
   await assert.rejects(post(first,{actorId:colleague.id}),{status:409})
   await assert.rejects(post(first,{assignee:other.id}),{status:400})
   await assert.rejects(post(first,{task:{...example,due:'2026-02-31'}}),{status:400})
+  const rev=async()=>(await api(db,'GET','/board',{},first.cookie)).data as {revision:string}
+  const before=await rev()
   const concurrent = await Promise.all([post(first,{assignee:colleague.id}),post(colleague,{assignee:colleague.id})])
   assert.deepEqual(concurrent.map(r=>(r.data as {imported:boolean}).imported).sort(),[false,true])
+  const imported=await rev()
+  assert.notEqual(before.revision,imported.revision)
   assert.deepEqual((await post(colleague,{task:{...example,title:'覆盖旧版本'}})).data,{imported:false})
+  assert.equal((await rev()).revision,imported.revision)
   const board = async(actor:typeof first) => (await api(db,'GET','/board',{},actor.cookie)).data as {
     tasks:{id:string,version:number,title:string,owner:string,original_owner:string,stage:string,due:string}[]
   }
