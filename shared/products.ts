@@ -1,7 +1,7 @@
 export const themes=['薄荷','杏桃','夜空'] as const
 export type Article={id:string,title:string,body:string,category:string,tags:string}
 export type SiteContent={
-  name:string,bio:string,theme:string,links:string[],avatar:string,banner:string,
+  layout?:Layout,name:string,bio:string,theme:string,links:string[],avatar:string,banner:string,
   articles:Article[],photos:{caption:string,image:string}[]
 }
 export type GuestNote={id:string,name:string,subject:string,content:string,approved:boolean}
@@ -18,3 +18,10 @@ export type CareDesk={
 export type PetPost={id:string,content:string,created_at:string,photo:string|null,liked:boolean,likes:number,
   replies:{id:string,name:string,content:string,mine:boolean}[]}
 export type PetPage={id:string,nickname:string,intro:string,following:boolean,mine:boolean,posts:PetPost[]}
+
+export const blocks={links:'社交链接',photos:'相册',works:'公开作品',articles:'文章'}
+export type Block=keyof typeof blocks
+export type Layout={
+  order:Block[],hidden:Block[],center:boolean,serif:boolean,columns:number,cover:'wide'|'tall'
+}
+export const initialLayout:Layout={order:['links','photos','works','articles'],hidden:[],center:false,serif:false,columns:3,cover:'wide'}

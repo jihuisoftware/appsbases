@@ -1,3 +1,5 @@
+import type {Change} from './updates.ts'
+import {hub} from './hub.ts'
 import {administration,adminAction,audit,memberAccess,recordOpen} from './console.ts'
 import {search} from './search.ts'
 import {brief,archive} from './briefs.ts'
@@ -9,7 +11,7 @@ import {stages,teamReport,type TaskSnapshot,type TeamTask,type BoardTask} from '
 import { taskIssue, validSource } from '../shared/task-transfer.ts'
 
 type Body = Record<string, unknown>
-type Result = { data: unknown, cookie?: string, replayed?: boolean }
+type Result = { data: unknown, cookie?: string, replayed?: boolean, change?:Change }
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 function field(body: Body, name: string, max: number) {
   const value = body[name]
@@ -49,7 +51,7 @@ async function signIn(sql: Sql, path: string, body: Body): Promise<Result> {
   return {cookie:await session(sql,id),data:{ok:true}}
 }
 
-const taskColumns=`t.id,t.title,t.stage,t.version,t.priority,coalesce(t.project_id::text,'') AS project,
+const taskColumns=`t.id,t.title,t.stage,t.version,t.priority,coalesce(t.starts::text,'') AS starts,coalesce(t.project_id::text,'') AS project,
   (SELECT count(*)::int FROM task_comments c WHERE c.task_id=t.id) AS comments,t.import_source,t.import_key,t.original_owner,
   coalesce(t.assignee::text,'') AS assignee,coalesce(a.display_name,'') AS owner,coalesce(t.due::text,'') AS due`
 
@@ -113,7 +115,7 @@ async function checkAssignee(sql:Sql,team:string,value:unknown){
 async function recordEvent(sql:Sql,id:string,actor:string,before:TaskSnapshot|null){
   await sql.query(`INSERT INTO task_events(task_id,version,actor,stage,before_task,after_task)
     SELECT t.id,t.version,$2,t.stage,$3::jsonb,
-      jsonb_build_object('title',t.title,'stage',t.stage,'due',coalesce(t.due::text,''),
+      jsonb_build_object('title',t.title,'stage',t.stage,'starts',coalesce(t.starts::text,''),'due',coalesce(t.due::text,''),
         'assignee',coalesce(t.assignee::text,''),'owner',coalesce(a.display_name,''),
         'project',coalesce(t.project_id::text,''),'priority',t.priority)
     FROM tasks t LEFT JOIN accounts a ON a.id=t.assignee WHERE t.id=$1`,
@@ -135,9 +137,9 @@ async function changeTask(sql: Sql, actor: Account, body: Body, taskId?: string)
   if(body.actorId!==undefined)requireValue(body.actorId===actor.id,409,'登录账号已变化，请刷新团队看板')
   if(taskId){
     requireValue(Number.isInteger(body.version),400,'版本无效')
-    requireValue(body.title!==null && body.due!==null && body.assignee!==null && body.stage!==null,400,'请用空字符串清除负责人或截止日')
+    requireValue(body.title!==null && body.starts!==null && body.due!==null && body.assignee!==null && body.stage!==null,400,'请用空字符串清除负责人或截止日')
   }
-  const signature = digest(JSON.stringify([taskId ?? null,body.title,body.assignee,body.due,body.stage,body.version,...(body.project!==undefined || body.priority!==undefined?[body.project,body.priority]:[])]))
+  const signature = digest(JSON.stringify([taskId ?? null,body.title,body.assignee,body.due,body.stage,body.version,...(body.project!==undefined || body.priority!==undefined?[body.project,body.priority]:[]),...(body.starts!==undefined?['starts',body.starts]:[])]))
   const claim = await sql.query('INSERT INTO task_requests(actor,key,payload) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING RETURNING key',[actor.id,key,signature])
   if (!claim.rows.length) {
     const {rows} = await sql.query<{payload:string,result:unknown}>('SELECT payload,result FROM task_requests WHERE actor=$1 AND key=$2',[actor.id,key])
@@ -157,18 +159,22 @@ async function changeTask(sql: Sql, actor: Account, body: Body, taskId?: string)
     const stage=body.stage===undefined?old.stage:field(body,'stage',10)
     requireValue(stages.some(s=>s===stage),400,'状态无效')
     const due=body.due===undefined?old.due:date(body.due)??''
+    const starts=body.starts===undefined?old.starts:date(body.starts)??''
+    requireValue(!starts || starts<=due,400,'设置开始日后，截止日不能早于开始日或留空')
     const assignee=body.assignee===undefined || body.assignee===old.assignee
       ? old.assignee : (await checkAssignee(sql,actor.team_id,body.assignee))??''
     const {project,priority}=await placement(sql,actor,body,old)
-    requireValue(project!==old.project || priority!==old.priority || title!==old.title || stage!==old.stage || due!==old.due || assignee!==old.assignee,400,'任务内容没有变化')
-    before={priority:old.priority,project:old.project,title:old.title,stage:old.stage,due:old.due,assignee:old.assignee,owner:old.owner}
+    requireValue(starts!==old.starts || project!==old.project || priority!==old.priority || title!==old.title || stage!==old.stage || due!==old.due || assignee!==old.assignee,400,'任务内容没有变化')
+    before={starts:old.starts,priority:old.priority,project:old.project,title:old.title,stage:old.stage,due:old.due,assignee:old.assignee,owner:old.owner}
     version=old.version+1
-    await sql.query('UPDATE tasks SET title=$2,assignee=$3,due=$4,stage=$5,version=$6,project_id=$7,priority=$8 WHERE id=$1',[id,title,assignee||null,due||null,stage,version,project||null,priority])
+    await sql.query('UPDATE tasks SET title=$2,assignee=$3,due=$4,stage=$5,version=$6,project_id=$7,priority=$8,starts=$9 WHERE id=$1',[id,title,assignee||null,due||null,stage,version,project||null,priority,starts||null])
   } else {
     const assignee=await checkAssignee(sql,actor.team_id,body.assignee)
     const {project,priority}=await placement(sql,actor,body)
-    await sql.query("INSERT INTO tasks(id,team_id,title,assignee,due,stage,project_id,priority) VALUES($1,$2,$3,$4,$5,'待处理',$6,$7)",
-      [id,actor.team_id,field(body,'title',140),assignee,date(body.due),project||null,priority])
+    const starts=date(body.starts),due=date(body.due)
+    requireValue(!starts || (due && starts<=due),400,'设置开始日后，截止日不能早于开始日或留空')
+    await sql.query("INSERT INTO tasks(id,team_id,title,assignee,due,stage,project_id,priority,starts) VALUES($1,$2,$3,$4,$5,'待处理',$6,$7,$8)",
+      [id,actor.team_id,field(body,'title',140),assignee,due,project||null,priority,starts])
   }
   await recordEvent(sql,id,actor.id,before)
   await notify(sql,actor,id)
@@ -218,6 +224,14 @@ export async function api(db: Database, method: string, path: string, body: Body
     if(method==='GET' && path==='/admin')return {data:await administration(sql,user)}
     if(method==='POST' && path.startsWith('/admin/'))return {data:await adminAction(sql,user,path,body)}
     if(method==='GET' && path==='/identity')return {data:{id:user.id}}
+    if(path==='/hub'||path.startsWith('/hub/')){
+      const data=await hub(sql,user,method,path,body,after)
+      if(path.startsWith('/hub/messages/') && (method==='POST'||method==='DELETE')){
+        const channel=path.slice('/hub/messages/'.length)
+        return {data,change:{team:user.team_id,sender:user.id,peer:channel==='team'?null:channel}}
+      }
+      return {data}
+    }
     if(passwordChange)return changePassword(sql,user,body)
     if(path==='/desk' || path.startsWith('/desk/') || path==='/projects' || path.endsWith('/comments')){
       return {data:await workspace(sql,user,method,path,body)}

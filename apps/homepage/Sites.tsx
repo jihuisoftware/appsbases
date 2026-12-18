@@ -1,3 +1,5 @@
+import {LayoutEditor} from './LayoutEditor'
+import {initialLayout} from '../../shared/products'
 import {useEffect,useState} from 'react'
 import Markdown from 'react-markdown'
 import gfm from 'remark-gfm'
@@ -15,18 +17,15 @@ function Page({data,live}:{data:SiteContent,live?:PublicSite}){
   const [query,search]=useState('')
   const [category,choose]=useState('')
   const selected=new URLSearchParams(location.search).get('article')
-  return <section className="personal-site" data-theme={data.theme}>
-    {data.banner && <img className="site-banner" src={data.banner} alt="主页背景"/>}
-    <div className="site-content">
-      {data.avatar && <img className="site-avatar" src={data.avatar} alt="头像"/>}
-      <h2>{data.name||'未命名主页'}</h2><p>{data.bio}</p>
-      <nav className="controls">{data.links.filter(url=>url.startsWith('https://')).map((url,i)=><a className="text-link" key={i} href={url} target="_blank" rel="noreferrer">{url}</a>)}</nav>
-      {!!data.photos.length && <><h3>相册</h3><div className="site-album">{data.photos.map((p,i)=>
-        <figure key={i}><img src={p.image} alt={p.caption}/><figcaption>{p.caption}</figcaption></figure>)}</div></>}
-      {live && !!live.works.length && <><h3>公开作品</h3>{live.works.map(w=><article key={w.id}>
+  const layout=data.layout??initialLayout
+  const sections={
+    links:<nav className="controls">{data.links.filter(url=>url.startsWith('https://')).map((url,i)=><a className="text-link" key={i} href={url} target="_blank" rel="noreferrer">{url}</a>)}</nav>,
+    photos:!!data.photos.length && <><h3>相册</h3><div className="site-album">{data.photos.map((p,i)=>
+        <figure key={i}><img src={p.image} alt={p.caption}/><figcaption>{p.caption}</figcaption></figure>)}</div></>,
+    works:live && !!live.works.length && <><h3>公开作品</h3>{live.works.map(w=><article key={w.id}>
         <a className="text-link" href={'/works/'+w.id}>{w.title} ↗</a><p>{w.summary}</p>
-      </article>)}</>}
-      {!!data.articles.length && <><div className="toolbar"><h3>文章</h3><div className="controls">
+      </article>)}</>,
+    articles:!!data.articles.length && <><div className="toolbar"><h3>文章</h3><div className="controls">
         <input type="search" aria-label="搜索文章" placeholder="搜索标题、内容或标签" value={query} onChange={e=>search(e.target.value)}/>
         <select aria-label="文章分类" value={category} onChange={e=>choose(e.target.value)}><option value="">全部分类</option>
           {[...new Set(data.articles.map(a=>a.category).filter(Boolean))].map(c=><option key={c}>{c}</option>)}</select>
@@ -37,7 +36,16 @@ function Page({data,live}:{data:SiteContent,live?:PublicSite}){
           <Markdown skipHtml remarkPlugins={[gfm]} components={{img:({alt})=><span>{alt}</span>,a:({href,children})=>
             href?.startsWith('https://')?<a className="text-link" href={href} rel="noreferrer">{children}</a>:<span>{children}</span>}}>{a.body}</Markdown>
           {live && <a className="text-link" href={'?site='+live.handle+'&article='+a.id+'#guest'}>评论这篇文章</a>}
-        </details>)}</>}
+        </details>)}</>
+  }
+  return <section className="personal-site" data-theme={data.theme} data-center={layout.center}
+    data-serif={layout.serif} data-cover={layout.cover} data-columns={layout.columns}>
+    {data.banner && <img className="site-banner" src={data.banner} alt="主页背景"/>}
+    <div className="site-content">
+      {data.avatar && <img className="site-avatar" src={data.avatar} alt="头像"/>}
+      <h2>{data.name||'未命名主页'}</h2><p>{data.bio}</p>
+      {layout.order.filter(key=>!layout.hidden.includes(key)).map(key=>sections[key]?
+        <section className="site-block" key={key} data-block={key}>{sections[key]}</section>:null)}
     </div>
   </section>
 }
@@ -89,6 +97,7 @@ export function SiteStudio(){
   const [ready,loaded]=useState(false)
   const [draft,change]=useState(empty)
   const [handle,address]=useState('')
+  const [phone,preview]=useState(false)
   const [review,check]=useState<SiteDraft>()
   const [notice,tell]=useState('')
   const [error,fail]=useState('')
@@ -136,6 +145,7 @@ export function SiteStudio(){
         <label>主页名称<input value={draft.name} maxLength={60} required onChange={e=>change({...draft,name:e.target.value})}/></label>
         <label>个人介绍<textarea value={draft.bio} maxLength={600} onChange={e=>change({...draft,bio:e.target.value})}/></label>
         <label>主题<select value={draft.theme} onChange={e=>change({...draft,theme:e.target.value})}>{themes.map(t=><option key={t}>{t}</option>)}</select></label>
+        <LayoutEditor value={draft.layout} change={layout=>change({...draft,layout})}/>
         <label>社交链接（每行一条，最多五条）<textarea value={draft.links.join('\n')} onChange={e=>change({...draft,links:e.target.value?e.target.value.split('\n'):[]})}/></label>
         {picture('avatar','头像')}{picture('banner','背景图')}{picture('photos','添加相册图片')}
         {draft.photos.map((photo,i)=><div key={i}><label>图片说明 {i+1}<input required value={photo.caption} maxLength={140} onChange={e=>change({...draft,photos:draft.photos.map((p,j)=>i===j?{...p,caption:e.target.value}:p)})}/></label>
@@ -150,7 +160,13 @@ export function SiteStudio(){
         <button type="button" disabled={draft.articles.length>=30} onClick={()=>change({...draft,articles:[...draft.articles,{id:crypto.randomUUID(),title:'',body:'',category:'',tags:''}]})}>添加文章</button>
         <button className="primary">保存站点草稿</button>
       </fieldset>
-    </form><div><h3>实时预览</h3><Page data={draft}/></div></div>
+    </form><div className="builder-preview">
+      <div className="section-row"><h3>实时预览</h3><div className="controls">
+        <button aria-pressed={!phone} onClick={()=>preview(false)}>宽屏</button>
+        <button aria-pressed={phone} onClick={()=>preview(true)}>手机</button>
+      </div></div>
+      <div className={phone?'preview-phone':''}><Page data={draft}/></div>
+    </div></div>
     {desk.user.editorial_role==='publisher' && <section className="panel separated"><h3>站点发布审核</h3>
       {desk.queue.map(s=><div className="toolbar" key={s.owner}>@{s.handle} · 草稿 v{s.version} · {s.published?'公开 v'+s.published:'未公开'}
         <button disabled={busy} onClick={()=>void act(async()=>check(await apiRequest<SiteDraft>(base+'review?owner='+s.owner)))}>审核 @{s.handle}</button></div>)}

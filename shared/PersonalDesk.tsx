@@ -1,3 +1,4 @@
+import {hubs} from './hub'
 import {useEffect,useRef,useState} from 'react'
 import {AccountForm} from './AccountForm'
 import {apiRequest,ApiError} from './api'
@@ -71,6 +72,8 @@ export function PersonalDesk(){
         <div className="controls">{user.admin && <a className="button" href="?view=admin">管理后台</a>}<button onClick={()=>edit(!editing)}>{editing?'取消编辑':'个人资料'}</button>
           <button disabled={busy} onClick={()=>void change('logout',{})}>退出登录</button></div>
       </section>
+      <nav className="desk-hubs" aria-label="协作工具">{Object.entries(hubs).map(([page,title],i)=>
+        <a key={page} href={'?view='+page}><b>{['▤','◍','▦','▰'][i]}</b>{title}{page==='messages'&&data.chatUnread>0&&<strong>{data.chatUnread}</strong>}<span>↗</span></a>)}</nav>
       {editing && <form key={user.id} className="panel separated" onSubmit={e=>{
         e.preventDefault();void change('profile',Object.fromEntries(new FormData(e.currentTarget)))
       }}>

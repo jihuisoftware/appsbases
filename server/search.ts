@@ -34,6 +34,14 @@ export async function search(sql:Sql,cookie:string,query:unknown):Promise<Search
     FROM pet_pages s JOIN pets p ON p.id=s.pet JOIN accounts a ON a.id=p.owner WHERE s.visible AND NOT a.disabled
     AND strpos(lower(s.nickname||' '||s.intro),lower($1))>0 ORDER BY s.nickname,s.id LIMIT 10`)
   if(actor){
+    await group('文件',`SELECT f.title,CASE WHEN f.shared THEN '团队共享' ELSE '我的文件' END AS detail,
+      '?view=files&file='||f.id AS path FROM hub_files f JOIN accounts a ON a.id=f.owner
+      WHERE f.team_id=$2 AND (f.owner=$3 OR f.shared) AND NOT a.disabled AND strpos(lower(f.title),lower($1))>0
+      ORDER BY f.created_at DESC LIMIT 10`,[actor.team_id,actor.id])
+    await group('日程',`SELECT e.title,(e.starts AT TIME ZONE 'Asia/Shanghai')::date::text AS detail,
+      '?view=calendar&date='||(e.starts AT TIME ZONE 'Asia/Shanghai')::date AS path FROM hub_events e JOIN accounts a ON a.id=e.owner
+      WHERE e.team_id=$2 AND (e.owner=$3 OR e.shared) AND NOT a.disabled AND strpos(lower(e.title),lower($1))>0
+      ORDER BY e.starts DESC LIMIT 10`,[actor.team_id,actor.id])
     await group('团队任务',`SELECT t.title,concat_ws(' · ',p.name,t.stage,t.priority,a.display_name) AS detail,
       'apps/operation-agent/?view=team&task='||t.id||'#task-'||t.id AS path
       FROM tasks t LEFT JOIN team_projects p ON p.id=t.project_id LEFT JOIN accounts a ON a.id=t.assignee

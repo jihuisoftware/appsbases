@@ -181,6 +181,7 @@ export function TeamBoard() {
   return <section className="team-board">
     <div className="toolbar"><div><h2>{board.team}</h2><p>{board.user.display_name} · {editable?'可编辑':'只读'}</p></div>
       <div className="controls">
+        {inDirectory && <a className="button" href="../../?view=gantt">项目甘特图</a>}
         {board.user.admin && inDirectory && <a className="button" href="../../?view=admin">管理后台</a>}
         <button disabled={busy} onClick={()=>void perform(load)}>刷新看板</button>
         <button disabled={busy} onClick={()=>void perform(generateReport)}>{report?'更新团队简报':'生成团队简报'}</button>
@@ -229,6 +230,7 @@ export function TeamBoard() {
         </select></label>
         <label>优先级<select disabled={busy} name="priority" defaultValue={priority||'普通'}>{priorities.map(v=><option key={v}>{v}</option>)}</select></label>
       </div>
+      <label>开始日期<input disabled={busy} type="date" name="starts"/></label>
       <button className="primary" disabled={busy}>保存团队任务</button>
     </form>}
     {report && <ReportPanel key={report.generatedAt} report={report} stale={reportStale || date!==report.date}/>}
@@ -274,7 +276,7 @@ export function TeamBoard() {
           onDragEnd={()=>{dragging.current=null;setDragOver(null)}}>
           <div className="task-meta"><span data-level={t.priority}>{t.priority}</span>{board.projects.find(p=>p.id===t.project)?.name}</div>
           {editable?<button className="task-title" id={'task-'+t.id} disabled={busy} onClick={()=>{setError('');setEdit({original:t})}}>{t.title}</button>:<h3>{t.title}</h3>}
-          <p>{memberName(board.members,t.assignee)} · {t.due?<time dateTime={t.due} className={isOverdue(t,date)?'late':''}>{isOverdue(t,date)&&'逾期 · '}{t.due}</time>:'未设截止日'}</p>
+          <p>{memberName(board.members,t.assignee)} · {t.starts && t.starts+' 至 '}{t.due?<time dateTime={t.due} className={isOverdue(t,date)?'late':''}>{isOverdue(t,date)&&'逾期 · '}{t.due}</time>:'未设截止日'}</p>
           {t.original_owner && <p>导入时的负责人：{t.original_owner}</p>}
           <div className="controls">
             {editable && <select aria-label={t.title+'状态'} value={t.stage} disabled={busy} onChange={e=>move(t,e.target.value as Stage)}>

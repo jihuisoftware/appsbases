@@ -1,3 +1,4 @@
+import {unread} from './hub.ts'
 import {requireValue,Failure,type Account} from './auth.ts'
 import type {Sql} from './db.ts'
 import {projects} from '../shared/projects.ts'
@@ -48,7 +49,8 @@ async function personal(sql:Sql,user:Account){
       AND a.team_id=$2 AND NOT a.disabled
       AND (p.owner=$1 OR EXISTS(SELECT 1 FROM pet_family WHERE pet=p.id AND member=$1))
     GROUP BY p.id,p.name ORDER BY min(c.day) LIMIT 8`,params)
-  return {user:profile,apps,notices,unread:total.unread,pending,reminders}
+  const chats=await unread(sql,user)
+  return {user:profile,apps,notices,unread:total.unread,pending,reminders,chatUnread:Object.values(chats).reduce((a,b)=>a+b,0)}
 }
 
 export async function workspace(sql:Sql,user:Account,method:string,path:string,body:Body){

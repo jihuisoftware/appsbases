@@ -75,7 +75,7 @@ def rehearse(temp, cleanup):
     def database_url(name):
         return "postgresql://pilot_app@localhost/" + name + "?" + urlencode({"host": str(temp)})
 
-    for i, suite in enumerate(["console", "products", "workspace", "accounts", "operations", "task-import", "publications", "rate-limit", "pets", "media", "hosted-agent", "feedback"]):
+    for i, suite in enumerate(["hub", "console", "products", "workspace", "accounts", "operations", "task-import", "publications", "rate-limit", "pets", "media", "hosted-agent", "feedback"]):
         name = f"suite_{i}"
         run(["createdb", "--owner=pilot_app", name], env)
         run(["node", "--experimental-strip-types", "--test", f"server/{suite}.test.ts"],
@@ -346,6 +346,19 @@ http {{
     request(care_path,"POST",{"actorId":actor,"action":"add","id":str(uuid4()),"kind":"体重","amount":3500,"day":"2025-11-30","note":"复验"},admin)
     request(care_path,cookie=reader,expected=404)
     request(media_path+"organize","POST",{"ownerId":reader_id,"item":media_id,"active":True},reader)
+    hub = ops+"hub/"
+    fid = str(uuid4())
+    sample_bytes = bytes(range(256))*2048
+    upload_file = Request(origin+hub+"upload",sample_bytes,headers={"Origin":origin,"Cookie":admin,
+        "Content-Type":"application/octet-stream","X-Owner-ID":actor,"X-File-ID":fid,"X-File-Name":"schedule.bin"})
+    with opener.open(upload_file,timeout=15) as response:
+        assert json.loads(response.read())["id"]==fid
+    request(hub+"download/"+fid,cookie=reader,expected=404)
+    file_settings={"actorId":actor,"id":fid,"version":1,"folder":"工作资料","shared":True,"title":"进度表.bin"}
+    request(hub+"files","PATCH",file_settings,admin)
+    request(hub+"messages/"+reader_id,"POST",{"actorId":actor,"id":str(uuid4()),"attachment":fid,"content":"请确认进度"},admin)
+    request(hub+"calendar","POST",{"actorId":actor,"id":str(uuid4()),"version":0,"title":"排期会议","note":"演练",
+        "starts":"2026-12-18T09:00","ends":"2026-12-18T10:00","shared":True},admin)
     run(["bash", ARCHIVE, "backup", archive], {**env, "PGUSER":"pilot_app","PGDATABASE":"pilot_source"})
     shutil.copytree(temp/"state/media",temp/"recovered-state/media",ignore=shutil.ignore_patterns(".prepare-*"))
     request(item+"/withdraw","POST",{"ownerId":actor,"version":2},admin)
@@ -373,6 +386,13 @@ http {{
     request(ops+"register","POST",{"name":"旧邀请","login":"unused","password":password,"invite":pending["invite"]},expected=400)
     admin = sign_in("login","pilot")
     reader = sign_in("login","reader")
+    restored_bytes, file_headers=request(hub+"download/"+fid,cookie=reader)
+    assert restored_bytes==sample_bytes and "attachment" in file_headers["Content-Disposition"]
+    assert request(hub+"messages/"+actor,cookie=reader)[0]["messages"][0]["file_name"]=="进度表.bin"
+    assert request(hub+"calendar?after=2026-12-01",cookie=reader)[0]["events"][0]["title"]=="排期会议"
+    request(hub+"files","PATCH",{**file_settings,"version":2,"shared":False},admin)
+    request(hub+"download/"+fid,cookie=reader,expected=404)
+    assert request(hub+"messages/"+actor,cookie=reader)[0]["messages"][0]["file_name"] is None
     assert request(pub+"sites/sample-home")[0]["live"]==personal_site
     assert request(care_path,cookie=admin)[0]["items"][0]["amount"]==3500
     request(care_path,cookie=reader,expected=404)

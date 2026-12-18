@@ -4,8 +4,8 @@ import {stages,type TaskHistory,type TeamTask,type TeamReport,type Stage} from '
 import './team.css'
 
 export type Member={id:string,name:string,can_edit:boolean,admin:boolean,editorial_role:string,disabled:boolean,access_version:number}
-type Draft=Pick<TeamTask,'title'|'assignee'|'due'|'stage'|'project'|'priority'>
-const labels={title:'任务名称',assignee:'负责人',due:'截止日期',stage:'状态',project:'所属项目',priority:'优先级'}
+type Draft=Pick<TeamTask,'title'|'assignee'|'due'|'stage'|'project'|'priority'|'starts'>
+const labels={title:'任务名称',assignee:'负责人',due:'截止日期',stage:'状态',project:'所属项目',priority:'优先级',starts:'开始日期'}
 const keys=Object.keys(labels) as (keyof Draft)[]
 
 export function memberName(members:Member[],id:string){
@@ -23,7 +23,7 @@ export function TaskEditor({projects,original,latest,initialStage,members,busy,e
   const dialog=useRef<HTMLDialogElement>(null)
   const [base,setBase]=useState(original)
   const [draft,setDraft]=useState<Draft>({
-    project:original.project,priority:original.priority,title:original.title,stage:initialStage??original.stage,due:original.due,assignee:original.assignee
+    starts:original.starts,project:original.project,priority:original.priority,title:original.title,stage:initialStage??original.stage,due:original.due,assignee:original.assignee
   })
   const [choices,choose]=useState<Record<string,string>>({})
   useEffect(()=>choose({}),[latest.version])
@@ -45,7 +45,7 @@ export function TaskEditor({projects,original,latest,initialStage,members,busy,e
   function value(key:keyof Draft,row:Draft){
     if(key==='project')return projects.find(p=>p.id===row.project)?.name||'未分组'
     if(key==='assignee')return memberName(members,row.assignee)
-    return row[key]||'未设截止日'
+    return row[key]||(key==='starts'?'未设开始日':'未设截止日')
   }
   function reconcile(){
     const next={...draft}
@@ -70,6 +70,7 @@ export function TaskEditor({projects,original,latest,initialStage,members,busy,e
           {eligible.map(m=><option key={m.id} value={m.id} disabled={!m.can_edit || m.disabled}>{memberName(members,m.id)}{!m.disabled && !m.can_edit?'（已转只读）':''}</option>)}
         </select></label>
         <label>截止日期<input type="date" value={draft.due} onChange={e=>setDraft({...draft,due:e.target.value})}/></label></div>
+        <label>开始日期<input type="date" value={draft.starts} max={draft.due||undefined} onChange={e=>setDraft({...draft,starts:e.target.value})}/></label>
         <label>状态<select value={draft.stage} onChange={e=>setDraft({...draft,stage:e.target.value as Stage})}>
           {stages.map(stage=><option key={stage}>{stage}</option>)}
         </select></label>
@@ -109,7 +110,7 @@ function historyValue(row:NonNullable<TaskHistory['after']>,key:keyof Draft,memb
   if(key==='project')return projects.find(p=>p.id===row.project)?.name||'未分组'
   if(key==='priority')return row.priority||'普通'
   if(key==='assignee')return row.assignee?(row.owner||memberName(members,row.assignee))+' · '+row.assignee.slice(-8):'待指派'
-  return row[key]||'未设截止日'
+  return row[key]||(key==='starts'?'未设开始日':'未设截止日')
 }
 
 export function HistoryPanel({title,rows,members,projects,close}:{projects:ProjectGroup[],title:string,rows:TaskHistory[],members:Member[],close:()=>void}){

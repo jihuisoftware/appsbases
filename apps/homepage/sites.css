@@ -26,3 +26,21 @@
 
 .sites-browse { display:inline-block; margin-left:14px }
 #guest p,#guest form { margin-top:14px }
+.layout-editor { padding:12px; background:var(--wash,#e8edeb); border-radius:12px }
+.layout-editor p {margin:14px 0;line-height:1.6;font-size:.86rem}
+.block-sort {display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:6px 0;cursor:grab}
+.block-sort label {flex:1}
+.site-grid .block-sort :is(label,button) { margin-top:0 }
+.builder-preview {position:sticky;top:12px;max-height:90vh;overflow:auto;min-width:0}
+.preview-phone {max-width:375px;margin:auto}
+.personal-site[data-serif=true] {font-family:Georgia,'Songti SC',serif}
+.personal-site[data-center=true] .site-content {text-align:center}
+.personal-site[data-center=true] .site-block:not([data-block=links]) {text-align:left}
+.personal-site[data-center=true] .site-block[data-block=links] nav {justify-content:center}
+.personal-site[data-cover=tall] .site-banner {aspect-ratio:2}
+.personal-site[data-columns="1"] .site-album {grid-template-columns:1fr}
+.personal-site[data-columns="2"] .site-album {grid-template-columns:repeat(2,minmax(0,1fr))}
+.personal-site[data-columns="3"] .site-album {grid-template-columns:repeat(3,minmax(0,1fr))}
+.personal-site[data-columns="4"] .site-album {grid-template-columns:repeat(4,minmax(0,1fr))}
+[data-mode=night] .layout-editor {background:var(--field)}
+@media(max-width:800px){.builder-preview{position:static;max-height:none}}

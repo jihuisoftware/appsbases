@@ -1,3 +1,5 @@
+import {updates} from './updates.ts'
+import {putFile,downloadFile} from './hub.ts'
 import {upload} from './uploads.ts'
 import {petLife} from './pet-life.ts'
 import {sites,sitePage} from './sites.ts'
@@ -30,6 +32,7 @@ const state = resolve(process.env.APPSBASES_STATE || join(homedir(), '.local/sta
 const mediaRoot=join(state,'media')
 await mkdir(state, {recursive:true, mode:0o700})
 const db = await database(join(state,'postgres'),process.env.DATABASE_URL)
+const inbox=updates(db)
 const hosted=hostedService(db,hostedConfig(process.env))
 const inviteFile = join(state,'initial-invite.txt')
 if (process.argv.includes('--bootstrap')) {
@@ -109,6 +112,15 @@ const server = createServer(async (req,res) => {
       res.end(JSON.stringify({ok:true}))
       return
     }
+    if(method==='GET' && pathname==='/api/operations/hub/updates'){
+      await inbox.subscribe(req.headers.cookie??'',res)
+      return
+    }
+    const download=pathname.match(/^\/api\/operations\/hub\/download\/([a-f0-9-]+)$/)
+    if(download && (method==='GET'||method==='HEAD')){
+      await downloadFile(db,download[1],req,res)
+      return
+    }
     const feedbackRoute=pathname.startsWith('/api/feedback/')
     const publishing = pathname.startsWith('/api/publications/')
     const petRoute = pathname.startsWith('/api/pets/')
@@ -128,6 +140,10 @@ const server = createServer(async (req,res) => {
     let body: Record<string,unknown> = {}
     if (method !== 'GET') {
       requireValue(origins.includes(req.headers.origin ?? ''),403,'来源未授权')
+      if(pathname==='/api/operations/hub/upload' && method==='POST'){
+        res.end(JSON.stringify(await putFile(db,req)))
+        return
+      }
       if(mediaRoute && path==='/upload' && method==='POST'){
         await upload(db,state,req,res)
         return
@@ -186,6 +202,7 @@ const server = createServer(async (req,res) => {
       return
     }
     const result = await api(db,method,path,body,req.headers.cookie ?? '',url.searchParams.get('after'))
+    if(result.change)inbox.notify(result.change)
     replayed=result.replayed===true
     if (result.cookie !== undefined) {
       res.setHeader('Set-Cookie','appsbases_session='+result.cookie+'; HttpOnly; Path=/api; SameSite=Strict; Max-Age='+(result.cookie ? 604800 : 0)+(production ? '; Secure' : ''))
@@ -209,6 +226,6 @@ server.listen(port,'127.0.0.1',() => {
   const address=server.address()
   if (address && typeof address==='object') console.log('APPSBASES API http://127.0.0.1:'+address.port)
 })
-function stop() { clearInterval(reportTimer);clearInterval(sweep); server.close(() => { void hosted.close().finally(()=>db.close()) }) }
+function stop() { inbox.close(); clearInterval(reportTimer);clearInterval(sweep); server.close(() => { void hosted.close().finally(()=>db.close()) }) }
 process.once('SIGTERM',stop)
 process.once('SIGINT',stop)
